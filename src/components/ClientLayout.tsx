@@ -1,6 +1,7 @@
 'use client';
 
 import SiteMotion from './SiteMotion';
+import LoadingScreen from './LoadingScreen';
 import WorkNavigation from './WorkNavigation';
 import { usePathname } from 'next/navigation';
 import Header from "@/components/Header";
@@ -28,6 +29,7 @@ export default function ClientLayout({ children }: ClientLayoutProps) {
     <div className={`transition-colors duration-500 ${bgColor}`}>
       <ScrollbarWidthProvider> {/* Wrap with ScrollbarWidthProvider */}
         <CursorProvider>
+          <LoadingScreen />
           <SiteMotion />
           <WorkNavigation />
           <CustomCursor />

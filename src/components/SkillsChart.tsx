@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { RADAR_LABEL_SHORT, type StageSkillData } from "@/data/skills";
 import styles from "./SkillsChart.module.css";
 
@@ -24,6 +25,7 @@ type BubbleBody = {
   radius: number;
   phase: number;
   stretch: number;
+  stretchVelocity: number;
   angle: number;
 };
 
@@ -84,7 +86,7 @@ function paperGrain() {
 
 function reshape(body: BubbleBody) {
   body.element.style.setProperty("--stretch", body.stretch.toFixed(4));
-  body.element.style.setProperty("--squeeze", (1 / (1 + body.stretch * .72)).toFixed(4));
+  body.element.style.setProperty("--squeeze", (1 / (1 + body.stretch)).toFixed(4));
   body.element.style.setProperty("--drag-angle", `${body.angle.toFixed(3)}rad`);
 }
 
@@ -93,6 +95,7 @@ function place(body: BubbleBody) {
 }
 
 export default function SkillsChart({ stageData }: { stageData: StageSkillData }) {
+  const reduceMotion = useReducedMotion();
   const field = useRef<HTMLDivElement>(null);
   const bodies = useRef(new Map<string, BubbleBody>());
   const size = useRef({ width: 0, height: 0 });
@@ -148,6 +151,7 @@ export default function SkillsChart({ stageData }: { stageData: StageSkillData }
           radius,
           phase: index * 2.4,
           stretch: 0,
+          stretchVelocity: 0,
           angle: 0,
         };
         if (body.homeY && previous.width && previous.height) {
@@ -174,22 +178,26 @@ export default function SkillsChart({ stageData }: { stageData: StageSkillData }
       const drag = grab.current;
       if (drag?.moved && !reducedMotion.matches) {
         const body = drag.body;
-        const follow = 1 - Math.exp(-27 * dt);
         const dx = drag.targetX - body.x;
         const dy = drag.targetY - body.y;
-        const distance = Math.hypot(dx, dy);
-        body.x += dx * follow;
-        body.y += dy * follow;
-        if (distance > 1.5) body.angle = Math.atan2(dy, dx);
-        body.stretch += (Math.min(.25, distance * .006) - body.stretch) * (1 - Math.exp(-20 * dt));
+        // Damped spring: the pointer pulls a soft body instead of snapping its position.
+        body.vx += (dx * 190 - body.vx * 24) * dt;
+        body.vy += (dy * 190 - body.vy * 24) * dt;
+        body.x += body.vx * dt;
+        body.y += body.vy * dt;
+        if (Math.hypot(dx, dy) > 1.5) body.angle = Math.atan2(dy, dx);
         reshape(body);
         place(body);
       }
 
       for (const body of bodies.current.values()) {
-        if (body === drag?.body || body.stretch === 0) continue;
-        body.stretch *= Math.exp(-9 * dt);
-        if (body.stretch < .001) body.stretch = 0;
+        if (reducedMotion.matches) continue;
+        const speed = Math.hypot(body.vx, body.vy);
+        const target = body === drag?.body && drag.moved ? Math.min(.22, speed / 2600) : 0;
+        // A little overshoot preserves the feeling of a stretched film on release.
+        body.stretchVelocity += ((target - body.stretch) * 155 - body.stretchVelocity * 13) * dt;
+        body.stretch = clamp(body.stretch + body.stretchVelocity * dt, -.065, .24);
+        if (Math.abs(body.stretch) < .0001 && Math.abs(body.stretchVelocity) < .001) body.stretch = 0;
         reshape(body);
       }
       if (paused.current || reducedMotion.matches) return;
@@ -274,7 +282,7 @@ export default function SkillsChart({ stageData }: { stageData: StageSkillData }
     timers.current.push(setTimeout(() => {
       splitKey.current = null;
       setSplit(null);
-    }, 510));
+    }, 760));
   }
 
   function toggleSplit(key: string) {
@@ -407,14 +415,22 @@ export default function SkillsChart({ stageData }: { stageData: StageSkillData }
                       const x = centerX - activeBody.x + Math.cos(angle + (tools.length === 2 ? Math.PI / 2 : 0)) * orbit;
                       const y = centerY - activeBody.y + Math.sin(angle + (tools.length === 2 ? Math.PI / 2 : 0)) * orbit;
                       return (
-                        <span
+                        <motion.span
                           key={tool.label}
                           className={`${styles.orb} ${styles.child}`}
+                          initial={reduceMotion ? false : { x: 0, y: 0, scale: .12, opacity: 0 }}
+                          animate={split?.merging ? { x: 0, y: 0, scale: .12, opacity: 0 } : { x, y, scale: 1, opacity: 1 }}
+                          transition={reduceMotion ? { duration: 0 } : {
+                            type: "spring", stiffness: split?.merging ? 145 : 185,
+                            damping: split?.merging ? 21 : 17, mass: .8,
+                            delay: toolIndex * .045,
+                            opacity: { duration: .2, delay: split?.merging ? .18 : toolIndex * .045 },
+                          }}
                           style={{ "--x": `${x}px`, "--y": `${y}px`, "--child-size": `${(narrow ? 67 : 87) + 3.5 * tool.level}px` } as CSSProperties}
                         >
                           <i className={styles.skin} aria-hidden="true" />
                           <span>{tool.label}</span>
-                        </span>
+                        </motion.span>
                       );
                     })}
                   </span>

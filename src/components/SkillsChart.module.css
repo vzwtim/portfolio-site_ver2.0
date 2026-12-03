@@ -35,7 +35,7 @@
   translate: -50% -50%;
   overflow: visible;
   pointer-events: none;
-  touch-action: pan-y pinch-zoom;
+  touch-action: none;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
 }
@@ -187,22 +187,6 @@
   --drag-angle: 0rad;
   --stretch: 0;
   --squeeze: 1;
-  animation: divide 680ms cubic-bezier(.18, .85, .26, 1.16) both;
-}
-
-.children[data-merging="true"] .child {
-  animation: merge 500ms cubic-bezier(.5, .03, .85, .5) both;
-}
-
-@keyframes divide {
-  from { transform: scale(.12); opacity: 0; }
-  20% { opacity: 1; }
-  to { transform: translate(var(--x), var(--y)) scale(1); opacity: 1; }
-}
-
-@keyframes merge {
-  from { transform: translate(var(--x), var(--y)); opacity: 1; }
-  to { transform: scale(.12); opacity: 0; }
 }
 
 .motionToggle {
@@ -227,7 +211,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .orb { transition: none; }
-  .child { animation: none; transform: translate(var(--x), var(--y)); }
+  .child { animation: none; }
   .children[data-merging="true"] .child { animation: none; opacity: 0; }
   .motionToggle { display: none; }
 }
