@@ -44,7 +44,7 @@ export default function ProjectMotionPreview({ image, href, title, ratio, childr
     return () => { observer.disconnect(); document.removeEventListener("visibilitychange", visibility); };
   }, []);
   return <div ref={root}>
-    <div className={styles.topicImage} style={{ "--source-ratio": ratio } as CSSProperties} data-fit={fit}>
+    <div className={styles.topicImage} style={{ "--source-ratio": ratio, aspectRatio: fit === "contain" ? ratio : undefined } as CSSProperties} data-fit={fit}>
       <Link href={href} className={styles.projectMotionLink} aria-label={`${title}の詳細を見る`} data-project-image
         onPointerEnter={event => { if (event.pointerType === "mouse") void start(); }}
         onPointerLeave={stop} onFocus={() => void start()} onBlur={stop}>

@@ -3,6 +3,9 @@
 @tailwind components;
 @tailwind utilities;
 
+:root { --media-radius: 0px; }
+.portfolioMedia { border-radius:var(--media-radius); overflow:hidden; }
+
 /* Vertical writing for Japanese text */
 .writing-vertical-rl {
   writing-mode: vertical-rl;

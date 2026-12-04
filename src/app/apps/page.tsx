@@ -125,10 +125,10 @@ const AppsPage: NextPage = () => {
       <h1 className="text-3xl sm:text-5xl font-bold mb-10 sm:mb-12 text-center text-gray-900">My Apps & Sites</h1>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12">
         {apps.map((app) => (
-          <div key={app.name} className="flex flex-col bg-white rounded-lg shadow-xl overflow-hidden transform hover:-translate-y-2 transition-transform duration-300 group">
+          <div key={app.name} className="flex min-w-0 flex-col group">
             {app.workId && projectMedia[app.workId] ? <ProjectMotionPreview image={projectMedia[app.workId].image} href={`/works/${app.workId}`} title={app.name} ratio={projectMedia[app.workId].ratio} fit="contain" videoSrc={projectMedia[app.workId].video}><span className="sr-only">{app.name}の詳細を見る</span></ProjectMotionPreview> : <div
-              className="relative h-56 w-full"
-              style={{ backgroundColor: app.bgColor }}
+              className="relative h-56 w-full portfolioMedia"
+              style={{ backgroundColor: "transparent" }}
             >
               <Image
                 src={app.imageUrl}
@@ -139,7 +139,7 @@ const AppsPage: NextPage = () => {
                 sizes="(max-width:767px) calc(100vw - 32px), (max-width:1023px) 46vw, 30vw"
               />
             </div>}
-            <div className="p-6 flex flex-col flex-grow">
+            <div className="pt-5 flex flex-col flex-grow">
               <div className="flex-grow">
                 <h2 className="text-2xl font-bold mb-2 text-gray-900">{app.name}</h2>
                 <p className="text-gray-600 mb-4">{app.description}</p>

@@ -154,10 +154,10 @@
 .videoFeatureHeader h3 { font-family:"Shippori Mincho","Yu Mincho",serif; font-size:clamp(1.8rem,3vw,3rem); font-weight:400; margin:.45rem 0 0; }
 .videoFeatureHeader > p { font-size:.84rem; line-height:1.8; margin:0; max-width:20rem; }
 .videoRail { display:grid; gap:clamp(1rem,2vw,1.75rem); grid-auto-columns:min(76vw,42rem); grid-auto-flow:column; overflow-x:auto; overscroll-behavior-inline:contain; padding:0 var(--page-gutter) 1.25rem; scroll-padding-inline:var(--page-gutter); scroll-snap-type:x mandatory; scrollbar-color:var(--red) transparent; scrollbar-width:thin; }
-.videoCard { background:rgba(255,255,255,.76); box-shadow:0 1.5rem 4rem rgba(68,40,35,.09); min-width:0; scroll-snap-align:start; }
+.videoCard { background:transparent; min-width:0; scroll-snap-align:start; }
 .videoFrame { aspect-ratio:16/9; background:#111; overflow:hidden; position:relative; width:100%; }
 .videoFrame iframe { border:0; display:block; height:100%; inset:0; position:absolute; width:100%; }
-.videoCardCopy { align-items:baseline; display:grid; gap:.35rem 1.5rem; grid-template-columns:1fr auto; padding:1.15rem 1.3rem 1.35rem; }
+.videoCardCopy { align-items:baseline; display:grid; gap:.35rem 1.5rem; grid-template-columns:1fr auto; padding:1.15rem 0 1.35rem; }
 .videoCardCopy span { color:var(--red); font:700 .62rem/1.4 Arial,sans-serif; grid-column:1/-1; letter-spacing:.15em; text-transform:uppercase; }
 .videoCardCopy h4 { font-family:"Shippori Mincho","Yu Mincho",serif; font-size:clamp(1.2rem,2vw,1.7rem); font-weight:400; margin:0; }
 .videoCardCopy p { font-size:.76rem; line-height:1.7; margin:0; max-width:16rem; }
@@ -493,7 +493,7 @@
 .topicProjects { width:calc(100% - var(--page-gutter) * 2); max-width:1280px; padding-inline:0; margin-inline:auto; gap:clamp(3rem,6vw,6rem) 3rem; }
 .topicProjectLead .projectLink, .topicAsanoha .topicProjectLead .projectLink { display:block; }
 .topicProjectLead .topicImage { aspect-ratio:16/9; }
-.topicImage { border-radius:12px; transform:none; transition:none; }
+.topicImage { border-radius:var(--media-radius); transform:none; transition:none; }
 .topicImage img, .heroImage { transform:none; transition:none; will-change:auto; }
 .heroPlate, .page[data-motion-ready="true"] [data-reveal="image"][data-visible="true"] { clip-path:none; }
 .mastCopy { translate:none; }
@@ -532,13 +532,13 @@
 }
 
 /* Stable hit areas and content-aware project previews. */
-.topicImage[data-fit="contain"] { background:#e7e9e5; }
+.topicImage[data-fit="contain"] { background:transparent; }
 .topicImage[data-fit="contain"] img { object-fit:contain; }
-.topicDigital .topicImage[data-fit="contain"] { background:#202827; }
+.topicDigital .topicImage[data-fit="contain"] { background:transparent; }
 .imageAction { bottom:1rem; right:1rem; top:auto; left:auto; white-space:nowrap; pointer-events:none; padding:.5rem .5rem .5rem .85rem; border-radius:2rem; color:#fff; background:#182420; gap:.65rem; opacity:1; transform:none; transition:background 180ms ease; }
 .imageAction b { backdrop-filter:none; flex-shrink:0; width:2rem; height:2rem; border:0; background:transparent; }
 .projectLink:hover .imageAction, .projectLink:focus-visible .imageAction { transform:none; background:#008877; }
-.projectLink:focus-visible { outline:3px solid #008877; outline-offset:5px; border-radius:12px; }
+.projectLink:focus-visible { outline:3px solid #008877; outline-offset:5px; border-radius:var(--media-radius); }
 .topicProject { overflow:visible; }
 .textLink { min-height:44px; align-items:center; transform:none; }
 .topicAsanoha::before { animation:none; }
@@ -612,7 +612,7 @@
   .topicLead { font-size:.95rem; line-height:1.9; }
   .topicProjects { grid-template-columns:minmax(0,1fr); gap:2.5rem; }
   .topicProjectLead .topicImage,.topicProject:not(.topicProjectLead) .topicImage { aspect-ratio:var(--source-ratio); }
-  .topicImage { border-radius:8px; }
+  .topicImage { border-radius:var(--media-radius); }
   .topicImage img { object-fit:contain; }
   .topicProjectLead .topicProjectCopy { margin-top:1rem; }
   .topicProjectCopy,.topicProject:not(.topicProjectLead) .topicProjectCopy { padding:1rem 0 0; }
@@ -626,7 +626,7 @@
   .videoFeatureHeader h3 { font-size:1.65rem; }
   .videoFeatureHeader > p { margin-top:1rem; font-size:.85rem; }
   .videoRail { grid-auto-columns:calc(100% - 1rem); gap:1rem; }
-  .videoCardCopy { padding:1rem; }
+  .videoCardCopy { padding:1rem 0; }
   .backgroundIndex { font-size:7rem; opacity:.1; }
   .caseHero { aspect-ratio:3 / 2; min-height:0; }
   .caseHero figcaption { display:block; padding:.75rem; font-size:.5rem; }
@@ -802,7 +802,7 @@
 .topicAsanoha .topicProjects .topicProject:nth-child(3), .topicDigital .topicProjects .topicProject:nth-child(3) { grid-column:span 4; }
 .topicAsanoha .topicProjects .topicProject:nth-child(3) .topicImage { aspect-ratio:1 / 1; }
 .topicDigital .topicProjects .topicProject:first-child .topicImage, .topicDigital .topicProjects .topicProject:nth-child(3) .topicImage { aspect-ratio:4 / 3; }
-.topicProjects .topicProject .topicImage { border-radius:3px; transform:perspective(1000px) rotateX(var(--gallery-rx,0deg)) rotateY(var(--gallery-ry,0deg)); transition:transform .6s cubic-bezier(.16,1,.3,1), box-shadow .6s ease; }
+.topicProjects .topicProject .topicImage { border-radius:var(--media-radius); transform:perspective(1000px) rotateX(var(--gallery-rx,0deg)) rotateY(var(--gallery-ry,0deg)); transition:transform .6s cubic-bezier(.16,1,.3,1), box-shadow .6s ease; }
 .topicProjects .topicProjectCopy, .topicProjects .topicProjectLead .topicProjectCopy { width:100%; display:block; padding-top:1.25rem; margin:0; }
 .topicProjects .topicProjectCopy h3, .topicProjects .topicProjectLead .topicProjectCopy h3 { font-size:clamp(1.3rem,1.9vw,2rem); line-height:1.5; margin:.65rem 0; }
 .topicProjects .topicProjectCopy > p:not(.meta) { font-size:.9rem; line-height:1.95; margin:0; }
@@ -825,7 +825,7 @@
 @media(hover:hover) and (pointer:fine) {
   .topicProjects .topicImage:not([data-fit="contain"]) img { transform:scale(1.045); }
   .topicProjects .topicProject[data-gallery-active] .topicImage:not([data-fit="contain"]) img { transform:scale(1); }
-  .topicProjects .topicProject[data-gallery-active] .topicImage { box-shadow:0 20px 45px -30px #122c2466; }
+
   .topicProjects[data-gallery-engaged] .topicProject:not([data-gallery-active]) { opacity:.62; }
   .topicProjects .topicProject[data-gallery-active] h3 { text-decoration-line:underline; text-decoration-color:currentColor; }
   .topicProjects .topicProject[data-gallery-active] .titleArrow { opacity:1; transform:translate(.15em,-.15em); }
@@ -864,4 +864,11 @@
   display: inline-block;
   max-width: 100%;
   line-break: strict;
+}
+
+/* Frameless media: share the same edge, and let uncropped work define its own ratio. */
+.caseHero, .videoFrame { border-radius:var(--media-radius); }
+.topicProjects .topicProject .topicImage[data-fit="contain"] {
+  aspect-ratio:var(--source-ratio);
+  background:transparent;
 }

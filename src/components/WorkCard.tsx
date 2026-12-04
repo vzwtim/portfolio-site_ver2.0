@@ -15,8 +15,8 @@ export default function WorkCard({ id, title, image, tags = [], bgColor }: WorkC
   return <article className="min-w-0">
     {projectMedia[id] ? <ProjectMotionPreview image={projectMedia[id].image} href={`/works/${id}`} title={title} ratio={projectMedia[id].ratio} fit="contain" videoSrc={projectMedia[id].video}>
       <h2 className="text-xl md:text-2xl leading-relaxed font-bold mt-4 mb-2 text-gray-900 break-words [text-wrap:balance]" style={{ fontFamily:'"Shippori Mincho", serif' }}>{title}<span className="text-[#008877] ml-2" aria-hidden="true">↗</span></h2>
-    </ProjectMotionPreview> : <Link href={`/works/${id}`} className="block rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#008877]">
-      <div className="relative w-full aspect-video rounded-lg overflow-hidden" data-project-image style={{ backgroundColor:bgColor || '#eef0ec' }}>
+    </ProjectMotionPreview> : <Link href={`/works/${id}`} className="block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#008877]">
+      <div className="relative w-full aspect-video portfolioMedia" data-project-image style={{ backgroundColor:bgColor || '#eef0ec' }}>
         <FadeInImage src={image} alt="" fill sizes="(max-width:639px) calc(100vw - 40px), (max-width:1023px) calc(50vw - 48px), 31vw" className="object-cover" />
       </div>
       <h2 className="text-xl md:text-2xl leading-relaxed font-bold mt-4 mb-2 text-gray-900 break-words [text-wrap:balance]" style={{ fontFamily:'"Shippori Mincho", serif' }}>{title}<span className="text-[#008877] ml-2" aria-hidden="true">↗</span></h2>

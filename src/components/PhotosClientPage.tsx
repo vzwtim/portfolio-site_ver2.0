@@ -207,7 +207,7 @@ export default function PhotosClientPage() {
             <div
               key={index}
               data-hover-image
-              className="relative aspect-square overflow-hidden cursor-pointer"
+              className="relative aspect-square portfolioMedia cursor-pointer"
               onClick={() => openModal(index)}
             >
               <FadeInImage
@@ -266,7 +266,7 @@ export default function PhotosClientPage() {
                         transform: `scale(${index === selectedPhotoIndex ? 1 : 0.8})`,
                       }}
                     >
-                      <div className="relative w-auto h-[80vh] rounded-lg overflow-hidden flex items-center justify-center">
+                      <div className="relative w-auto h-[80vh] portfolioMedia flex items-center justify-center">
                         <FadeInImage
                           src={photo.src}
                           alt={photo.alt}

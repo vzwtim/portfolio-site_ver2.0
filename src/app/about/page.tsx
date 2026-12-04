@@ -51,13 +51,13 @@ const TimelineItem = ({ item, isLast }: { item: typeof journeyData[0], isLast: b
         {item.image && (
             <motion.div
               data-hover-image
-              className="w-full h-40 md:h-full relative flex-shrink-0 overflow-hidden rounded-lg"
+              className="w-full h-40 md:h-full relative flex-shrink-0 portfolioMedia"
               initial={{ opacity: 0, scale: 0.9 }}
               whileInView={{ opacity: 1, scale: 1 }}
               viewport={{ once: true, amount: 0.5 }}
               transition={{ duration: 0.5, delay: 0.2 }}
             >
-                <Image src={item.image} alt={item.event_jp} fill style={{objectFit: 'cover'}} className="rounded-lg shadow-md" />
+                <Image src={item.image} alt={item.event_jp} fill style={{objectFit: 'cover'}}  />
             </motion.div>
         )}
     </div>
