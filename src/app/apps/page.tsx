@@ -1,5 +1,6 @@
 'use client';
 
+import TimeMapShowcase from "@/components/TimeMapShowcase";
 import { NextPage } from 'next';
 import Link from 'next/link';
 import { useTheme } from '@/context/ThemeContext';
@@ -37,7 +38,7 @@ const apps: App[] = [
   },
   {
     name: '東京時間マップ',
-    description: '駅を中心に地理と時間の距離を行き来する、東京のインタラクティブマップ。',
+    description: '時間地図・住む駅・飲む駅・旧街道。移動、暮らし、待ち合わせ、旅を4つの視点で探す地図アプリ。',
     url: 'https://tokyo-time-map.babachan.workers.dev/',
     imageUrl: '/images/portfolio/time-map-product-hd.webp',
     bgColor: '#f1efe7',
@@ -126,7 +127,7 @@ const AppsPage: NextPage = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12">
         {apps.map((app) => (
           <div key={app.name} className="flex min-w-0 flex-col group">
-            {app.workId && projectMedia[app.workId] ? <ProjectMotionPreview image={projectMedia[app.workId].image} href={`/works/${app.workId}`} title={app.name} ratio={projectMedia[app.workId].ratio} fit="contain" videoSrc={projectMedia[app.workId].video}><span className="sr-only">{app.name}の詳細を見る</span></ProjectMotionPreview> : <div
+            {app.workId === "tokyo-time-warp" ? <TimeMapShowcase /> : app.workId && projectMedia[app.workId] ? <ProjectMotionPreview image={projectMedia[app.workId].image} href={`/works/${app.workId}`} title={app.name} ratio={projectMedia[app.workId].ratio} fit="contain" videoSrc={projectMedia[app.workId].video}><span className="sr-only">{app.name}の詳細を見る</span></ProjectMotionPreview> : <div
               className="relative h-56 w-full portfolioMedia"
               style={{ backgroundColor: "transparent" }}
             >

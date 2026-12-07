@@ -1,6 +1,7 @@
 // src/app/works/[id]/WorkContent.tsx
 'use client';
 
+import TimeMapShowcase from "@/components/TimeMapShowcase";
 import styles from './workDetail.module.css';
 import ProjectContext from '@/components/ProjectContext';
 import FadeInImage from '@/components/FadeInImage';
@@ -137,6 +138,7 @@ export default function WorkContent({ work, images, dimensions }: WorkContentPro
             </div>
           </div>
         </div>
+        {work.id === "tokyo-time-warp" && <section className={styles.featureSlot} aria-label="4つの機能"><TimeMapShowcase expanded /></section>}
         {projectMedia[work.id] && <figure className={styles.videoSlot}>
           <video controls playsInline preload="none" poster={projectMedia[work.id].image} aria-label={`${work.title}の操作プレビュー`}><source src={projectMedia[work.id].video} type="video/mp4" />お使いのブラウザでは動画を再生できません。</video>
           <figcaption>操作プレビュー — 公開アプリの画面から</figcaption>

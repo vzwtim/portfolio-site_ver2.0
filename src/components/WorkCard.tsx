@@ -1,3 +1,4 @@
+import TimeMapShowcase from './TimeMapShowcase';
 import FadeInImage from './FadeInImage';
 import Link from 'next/link';
 import ProjectMotionPreview from './ProjectMotionPreview';
@@ -13,7 +14,7 @@ interface WorkCardProps {
 
 export default function WorkCard({ id, title, image, tags = [], bgColor }: WorkCardProps) {
   return <article className="min-w-0">
-    {projectMedia[id] ? <ProjectMotionPreview image={projectMedia[id].image} href={`/works/${id}`} title={title} ratio={projectMedia[id].ratio} fit="contain" videoSrc={projectMedia[id].video}>
+    {id === "tokyo-time-warp" ? <div><TimeMapShowcase /><Link href={`/works/${id}`}><h2 className="text-xl md:text-2xl leading-relaxed font-bold mt-4 mb-2 text-gray-900 break-words [text-wrap:balance]" style={{ fontFamily:'"Shippori Mincho", serif' }}>{title}<span className="text-[#008877] ml-2" aria-hidden="true">↗</span></h2></Link></div> : projectMedia[id] ? <ProjectMotionPreview image={projectMedia[id].image} href={`/works/${id}`} title={title} ratio={projectMedia[id].ratio} fit="contain" videoSrc={projectMedia[id].video}>
       <h2 className="text-xl md:text-2xl leading-relaxed font-bold mt-4 mb-2 text-gray-900 break-words [text-wrap:balance]" style={{ fontFamily:'"Shippori Mincho", serif' }}>{title}<span className="text-[#008877] ml-2" aria-hidden="true">↗</span></h2>
     </ProjectMotionPreview> : <Link href={`/works/${id}`} className="block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#008877]">
       <div className="relative w-full aspect-video portfolioMedia" data-project-image style={{ backgroundColor:bgColor || '#eef0ec' }}>
