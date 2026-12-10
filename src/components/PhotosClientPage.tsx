@@ -6,14 +6,19 @@ import { useScrollbarWidth } from '@/context/ScrollbarWidthContext';
 import { optimizedImage } from '@/lib/optimizedImage';
 import FadeInImage from './FadeInImage';
 import { FaChevronLeft, FaChevronRight } from 'react-icons/fa';
+import gallerySelections from '@/data/gallerySelections.json';
 
 interface Photo {
   src: string;
   alt: string;
+  width?: number;
+  height?: number;
+  source?: string;
   dominantBgColor: string; // Background color for modal
 }
 
 const rawPhotos: Photo[] = [
+  ...gallerySelections,
   { src: '/images/trip_eu_1.jpg', alt: 'ヨーロッパの街並み。', dominantBgColor: '#ADD8E6' },
   { src: '/images/trip_eu_2.jpg', alt: 'アルハンブラ宮殿。', dominantBgColor: '#ecca9aff' },
   { src: '/images/trip_eu_3.jpg', alt: '巨大アーチえろい。', dominantBgColor: '#73643eff' },
@@ -216,6 +221,7 @@ export default function PhotosClientPage() {
                 width={300}
                 height={300}
                 quality={70}
+                sizes="(max-width:639px) 33vw, (max-width:767px) 25vw, (max-width:1023px) 20vw, (max-width:1279px) 17vw, (max-width:1535px) 14vw, 12.5vw"
                 className="object-cover w-full h-full filter grayscale transition-all duration-300 hover:grayscale-0"
               />
             </div>
@@ -270,13 +276,15 @@ export default function PhotosClientPage() {
                         <FadeInImage
                           src={photo.src}
                           alt={photo.alt}
-                          width={1600}
-                          height={1200}
+                          width={photo.width ?? 1600}
+                          height={photo.height ?? 1200}
+                          sizes="80vw"
                           quality={90}
                           className="object-contain w-auto h-full"
                         />
                         <div className="absolute bottom-3 left-3 max-w-[85%] rounded bg-black/60 px-3 py-2 text-white backdrop-blur-sm">
                           <h2 className="text-lg sm:text-xl font-normal" style={{ fontFamily: '"Shippori Mincho", serif' }}>{photo.alt}</h2>
+                          {photo.source && <a href={photo.source} target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()} className="mt-1 inline-flex min-h-8 items-center text-xs text-white/80 hover:text-white hover:underline">Instagram ↗</a>}
                         </div>
                       </div>
                     </div>
