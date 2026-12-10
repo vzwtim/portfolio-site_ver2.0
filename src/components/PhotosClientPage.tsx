@@ -260,7 +260,7 @@ export default function PhotosClientPage() {
                 transition={{ type: 'tween', duration: 0.5 }}
               >
                 {initialPhotos.map((photo, index) => {
-                  const textColor = getTextColor(photo.dominantBgColor);
+                  const textColor = getTextColor(currentPhoto.dominantBgColor);
                   return (
                     <div
                       key={index}
@@ -272,7 +272,8 @@ export default function PhotosClientPage() {
                         transform: `scale(${index === selectedPhotoIndex ? 1 : 0.8})`,
                       }}
                     >
-                      <div className="relative w-auto max-w-full max-h-[80vh] portfolioMedia flex items-center justify-center">
+                      {Math.abs(index - selectedPhotoIndex) <= 2 && (
+                      <figure className="m-0 flex w-auto max-w-full flex-col items-center gap-4 sm:gap-5">
                         <FadeInImage
                           src={photo.src}
                           alt={photo.alt}
@@ -280,12 +281,13 @@ export default function PhotosClientPage() {
                           height={photo.height ?? 1200}
                           sizes="80vw"
                           quality={90}
-                          className="object-contain w-auto h-auto max-w-full max-h-[80vh]"
+                          className="portfolioMedia object-contain w-auto h-auto max-w-full max-h-[72svh]"
                         />
-                        <div className="absolute bottom-3 left-3 max-w-[85%] rounded bg-black/60 px-3 py-2 text-white backdrop-blur-sm">
-                          <h2 className="text-sm sm:text-xl font-normal" style={{ fontFamily: '"Shippori Mincho", serif' }}>{photo.alt}</h2>
-                        </div>
-                      </div>
+                        <figcaption className="max-w-full px-1 text-center text-xs leading-relaxed tracking-[0.08em] sm:text-sm" style={{ color: textColor, fontFamily: '"Shippori Mincho", serif' }}>
+                          {photo.alt}
+                        </figcaption>
+                      </figure>
+                      )}
                     </div>
                   );
                 })}
