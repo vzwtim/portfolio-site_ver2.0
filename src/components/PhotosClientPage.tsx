@@ -272,7 +272,7 @@ export default function PhotosClientPage() {
                         transform: `scale(${index === selectedPhotoIndex ? 1 : 0.8})`,
                       }}
                     >
-                      <div className="relative w-auto h-[80vh] portfolioMedia flex items-center justify-center">
+                      <div className="relative w-auto max-w-full max-h-[80vh] portfolioMedia flex items-center justify-center">
                         <FadeInImage
                           src={photo.src}
                           alt={photo.alt}
@@ -280,11 +280,10 @@ export default function PhotosClientPage() {
                           height={photo.height ?? 1200}
                           sizes="80vw"
                           quality={90}
-                          className="object-contain w-auto h-full"
+                          className="object-contain w-auto h-auto max-w-full max-h-[80vh]"
                         />
                         <div className="absolute bottom-3 left-3 max-w-[85%] rounded bg-black/60 px-3 py-2 text-white backdrop-blur-sm">
-                          <h2 className="text-lg sm:text-xl font-normal" style={{ fontFamily: '"Shippori Mincho", serif' }}>{photo.alt}</h2>
-                          {photo.source && <a href={photo.source} target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()} className="mt-1 inline-flex min-h-8 items-center text-xs text-white/80 hover:text-white hover:underline">Instagram ↗</a>}
+                          <h2 className="text-sm sm:text-xl font-normal" style={{ fontFamily: '"Shippori Mincho", serif' }}>{photo.alt}</h2>
                         </div>
                       </div>
                     </div>
