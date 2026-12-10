@@ -67,23 +67,6 @@ function setBubbleSize(body: BubbleBody) {
   body.element.style.setProperty("--label-size", `${clamp(diameter * .132, 11, 27)}px`);
 }
 
-function paperGrain() {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 96;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return "";
-  const pixels = ctx.createImageData(96, 96);
-  let seed = 1337;
-  for (let i = 0; i < pixels.data.length; i += 4) {
-    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
-    const shade = seed & 256 ? 255 : 45;
-    pixels.data[i] = pixels.data[i + 1] = pixels.data[i + 2] = shade;
-    pixels.data[i + 3] = (seed >>> 24) >> 1;
-  }
-  ctx.putImageData(pixels, 0, 0);
-  return `url("${canvas.toDataURL()}")`;
-}
-
 function reshape(body: BubbleBody) {
   body.element.style.setProperty("--stretch", body.stretch.toFixed(4));
   body.element.style.setProperty("--squeeze", (1 / (1 + body.stretch)).toFixed(4));
@@ -102,6 +85,7 @@ export default function SkillsChart({ stageData }: { stageData: StageSkillData }
   const grab = useRef<Grab | null>(null);
   const dragged = useRef(false);
   const paused = useRef(false);
+  const wake = useRef<() => void>(() => {});
   const focused = useRef<string | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const [motionPaused, setMotionPaused] = useState(false);
@@ -118,12 +102,23 @@ export default function SkillsChart({ stageData }: { stageData: StageSkillData }
     const element = field.current;
     if (!element) return;
 
-    element.style.setProperty("--paper-grain", paperGrain());
     const buttons = Array.from(element.querySelectorAll<HTMLButtonElement>("[data-bubble]"));
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
     let lastTime = 0;
     let visible = false;
+    let nodes: [string, BubbleBody][] = [];
+    let lastCollision = 0;
+
+    function canAnimate() {
+      return visible && !document.hidden && !reducedMotion.matches && (
+        !paused.current || Boolean(grab.current?.moved) || nodes.some(([, b]) => b.stretch !== 0 || b.stretchVelocity !== 0)
+      );
+    }
+    function schedule() {
+      if (!frame && canAnimate()) frame = requestAnimationFrame(tick);
+    }
+    wake.current = schedule;
 
     function measure() {
       const width = element!.clientWidth;
@@ -143,7 +138,7 @@ export default function SkillsChart({ stageData }: { stageData: StageSkillData }
         ];
         const body = bodies.current.get(key) ?? {
           element: button,
-          x: clamp(ratioX * width, radius, width - radius),
+          x: clamp(ratioX * width, radius + 8, width - radius - 8),
           y: ratioY * height,
           homeY: 0,
           vx: 0,
@@ -160,21 +155,27 @@ export default function SkillsChart({ stageData }: { stageData: StageSkillData }
           body.homeY *= height / previous.height;
         }
         body.radius = radius;
+        body.x = clamp(body.x, radius + 8, width - radius - 8);
+        body.element.style.opacity = "1";
         body.y = clamp(body.y, radius + 4, height - radius - 4);
         if (!body.homeY) body.homeY = body.y;
         setBubbleSize(body);
         bodies.current.set(key, body);
         place(body);
       });
+      nodes = Array.from(bodies.current);
       element!.dataset.ready = "true";
     }
 
     function tick(time: number) {
-      if (!visible) return;
-      frame = requestAnimationFrame(tick);
-      const dt = lastTime ? Math.min((time - lastTime) / 1000, 0.033) : 0;
+      frame = 0;
+      if (!canAnimate()) { lastTime = 0; return; }
+      // Static, cached skins move on compositor layers. Drift updates at 30fps;
+      // an actively dragged bubble still follows the pointer at display speed.
+      const interval = grab.current?.moved ? 0 : 1000 / 30;
+      if (lastTime && time - lastTime < interval - 1) { schedule(); return; }
+      const dt = lastTime ? Math.min((time - lastTime) / 1000, 0.05) : 1 / 30;
       lastTime = time;
-      if (document.hidden) return;
       const drag = grab.current;
       if (drag?.moved && !reducedMotion.matches) {
         const body = drag.body;
@@ -186,47 +187,54 @@ export default function SkillsChart({ stageData }: { stageData: StageSkillData }
         body.x += body.vx * dt;
         body.y += body.vy * dt;
         if (Math.hypot(dx, dy) > 1.5) body.angle = Math.atan2(dy, dx);
-        reshape(body);
         place(body);
       }
 
       for (const body of bodies.current.values()) {
-        if (reducedMotion.matches) continue;
+        const stretching = body === drag?.body && drag.moved;
+        if (!stretching && body.stretch === 0 && body.stretchVelocity === 0) continue;
         const speed = Math.hypot(body.vx, body.vy);
         const target = body === drag?.body && drag.moved ? Math.min(.22, speed / 2600) : 0;
         // A little overshoot preserves the feeling of a stretched film on release.
         body.stretchVelocity += ((target - body.stretch) * 155 - body.stretchVelocity * 13) * dt;
         body.stretch = clamp(body.stretch + body.stretchVelocity * dt, -.065, .24);
-        if (Math.abs(body.stretch) < .0001 && Math.abs(body.stretchVelocity) < .001) body.stretch = 0;
+        if (Math.abs(body.stretch) < .0001 && Math.abs(body.stretchVelocity) < .001) {
+          body.stretch = 0;
+          body.stretchVelocity = 0;
+        }
         reshape(body);
       }
-      if (paused.current || reducedMotion.matches) return;
+      if (paused.current) { schedule(); return; }
       const { width, height } = size.current;
 
-      const nodes = [...bodies.current];
       const anchored = (key: string, body: BubbleBody) =>
         grab.current?.body === body || splitKey.current === key || focused.current === key;
 
       // Let rims overlap, but nudge nearby bubbles apart before their labels collide.
-      for (let i = 0; i < nodes.length; i++) {
-        const [aKey, a] = nodes[i];
-        for (let j = i + 1; j < nodes.length; j++) {
-          const [bKey, b] = nodes[j];
-          const dx = b.x - a.x;
-          const dy = b.y - a.y;
-          const distance = Math.hypot(dx, dy);
-          const overlap = (a.radius + b.radius) * 0.92 - distance;
-          if (overlap <= 0 || distance < 0.1) continue;
-          const force = overlap * dt * 2.5 / distance;
-          if (!anchored(aKey, a)) {
-            a.vx -= dx * force;
-            a.vy -= dy * force;
-          }
-          if (!anchored(bKey, b)) {
-            b.vx += dx * force;
-            b.vy += dy * force;
+      if (time - lastCollision >= 120) {
+        const collisionDt = lastCollision ? Math.min((time - lastCollision) / 1000, .16) : .12;
+        lastCollision = time;
+        for (let i = 0; i < nodes.length; i++) {
+          const [aKey, a] = nodes[i];
+          for (let j = i + 1; j < nodes.length; j++) {
+            const [bKey, b] = nodes[j];
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const distance = Math.hypot(dx, dy);
+            const overlap = (a.radius + b.radius) * 0.92 - distance;
+            if (overlap <= 0 || distance < 0.1) continue;
+            const force = overlap * collisionDt * 2.5 / distance;
+            if (!anchored(aKey, a)) {
+              a.vx -= dx * force;
+              a.vy -= dy * force;
+            }
+            if (!anchored(bKey, b)) {
+              b.vx += dx * force;
+              b.vy += dy * force;
+            }
           }
         }
+
       }
 
       for (const [key, body] of nodes) {
@@ -239,20 +247,46 @@ export default function SkillsChart({ stageData }: { stageData: StageSkillData }
         const surface = body.homeY + 26 * Math.sin(time / 1900 + body.phase);
         body.y += ((surface - body.y) * 1.8 + body.vy) * dt;
         body.y = clamp(body.y, body.radius + 4, height - body.radius - 4);
-        const edge = body.radius + 12;
-        if (body.x > width + edge) body.x = -edge;
-        if (body.x < -edge) body.x = width + edge;
+        // Fade out while the complete circle is still inside the field,
+        // then reappear from the other side without slipping behind a gutter.
+        const left = body.radius + 8;
+        const right = Math.max(left, width - body.radius - 8);
+        const span = right - left;
+        if (span > 0) {
+          if (body.x > right) body.x = left + (body.x - left) % span;
+          if (body.x < left) body.x = right - (right - body.x) % span;
+        } else body.x = width / 2;
+        const fadeWidth = Math.min(52, span / 4);
+        const fade = fadeWidth > 0 ? clamp(Math.min(body.x - left, right - body.x) / fadeWidth, 0, 1) : 1;
+        body.element.style.opacity = (fade * fade * (3 - 2 * fade)).toFixed(3);
         place(body);
       }
+      schedule();
     }
 
     const resize = new ResizeObserver(measure);
     const intersection = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       cancelAnimationFrame(frame);
+      frame = 0;
       lastTime = 0;
-      if (visible) frame = requestAnimationFrame(tick);
+      schedule();
     });
+    const motionChange = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      lastTime = 0;
+      if (reducedMotion.matches) {
+        for (const [, body] of nodes) {
+          body.stretch = body.stretchVelocity = 0;
+          body.element.style.opacity = "1";
+          reshape(body);
+        }
+      }
+      schedule();
+    };
+    document.addEventListener("visibilitychange", motionChange);
+    reducedMotion.addEventListener("change", motionChange);
     measure();
     resize.observe(element);
     intersection.observe(element);
@@ -260,6 +294,9 @@ export default function SkillsChart({ stageData }: { stageData: StageSkillData }
       resize.disconnect();
       intersection.disconnect();
       cancelAnimationFrame(frame);
+      document.removeEventListener("visibilitychange", motionChange);
+      reducedMotion.removeEventListener("change", motionChange);
+      wake.current = () => {};
       clearTimers();
     };
   }, []);
@@ -270,6 +307,8 @@ export default function SkillsChart({ stageData }: { stageData: StageSkillData }
       const body = bodies.current.get(category.key);
       if (!body || !height) continue;
       body.radius = bubbleRadius(category.current, size.current.width);
+      body.x = clamp(body.x, body.radius + 8, size.current.width - body.radius - 8);
+      body.element.style.opacity = "1";
       setBubbleSize(body);
       body.y = clamp(body.y, body.radius + 4, height - body.radius - 4);
       place(body);
@@ -292,6 +331,12 @@ export default function SkillsChart({ stageData }: { stageData: StageSkillData }
     }
     clearTimers();
     splitKey.current = key;
+    const body = bodies.current.get(key);
+    if (body) {
+      body.x = clamp(body.x, body.radius + 8, size.current.width - body.radius - 8);
+      body.element.style.opacity = "1";
+      place(body);
+    }
     setSplit({ key, merging: false });
     timers.current.push(setTimeout(() => merge(key), 4600));
   }
@@ -301,6 +346,7 @@ export default function SkillsChart({ stageData }: { stageData: StageSkillData }
     const body = bodies.current.get(key);
     if (!body) return;
     dragged.current = false;
+    body.element.style.opacity = "1";
     grab.current = {
       body, pointer: event.pointerId,
       startX: event.clientX, startY: event.clientY,
@@ -323,7 +369,7 @@ export default function SkillsChart({ stageData }: { stageData: StageSkillData }
     }
     const { width, height } = size.current;
     const { body } = drag;
-    const x = clamp(drag.originX + dx, body.radius / 2, width - body.radius / 2);
+    const x = clamp(drag.originX + dx, body.radius + 8, width - body.radius - 8);
     const y = clamp(drag.originY + dy, body.radius + 4, height - body.radius - 4);
     const dt = Math.max(8, event.timeStamp - drag.time) / 1000;
     drag.vx = 0.45 * drag.vx + 0.55 * clamp((x - drag.targetX) / dt, -820, 820);
@@ -331,6 +377,7 @@ export default function SkillsChart({ stageData }: { stageData: StageSkillData }
     drag.time = event.timeStamp;
     drag.targetX = x;
     drag.targetY = y;
+    wake.current();
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       body.x = x;
       body.y = y;
@@ -349,13 +396,15 @@ export default function SkillsChart({ stageData }: { stageData: StageSkillData }
     const recent = !cancelled && event.timeStamp - drag.time < 100;
     drag.body.vx = recent ? (drag.vx * .36 + (drag.targetX - drag.body.x) * 6) : 0;
     drag.body.vy = recent ? (drag.vy * .37 + (drag.targetY - drag.body.y) * 6) : 0;
+    wake.current();
   }
 
   function focusBubble(key: string) {
     focused.current = key;
     const body = bodies.current.get(key);
     if (!body) return;
-    body.x = clamp(body.x, body.radius, size.current.width - body.radius);
+    body.x = clamp(body.x, body.radius + 8, size.current.width - body.radius - 8);
+    body.element.style.opacity = "1";
     place(body);
   }
 
@@ -451,6 +500,7 @@ export default function SkillsChart({ stageData }: { stageData: StageSkillData }
         onClick={() => {
           paused.current = !paused.current;
           setMotionPaused(paused.current);
+          wake.current();
         }}
       >
         <span aria-hidden="true">{motionPaused ? "▷" : "Ⅱ"}</span>

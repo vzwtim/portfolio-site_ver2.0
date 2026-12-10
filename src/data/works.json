@@ -48,7 +48,7 @@
   },
   {
     "id": "railway-led-map",
-    "title": "鉄道LEDマップ基板",
+    "title": "Rail Glow",
     "description": "鉄道の光を、小さな基板の上に。13個のLEDを一直線に並べ、路線図として楽しむ電子工作「Rail Glow」。回路・配線パターン・車両イラストのシルクまで設計し、USB-C充電版とコイン電池版の試作発注を進めている。部品選定や実装方法、製造費を検討しながら、手元に置けるプロダクトへ仕上げる実験。",
     "images": [
       "/images/portfolio/rail-glow-route13.webp"

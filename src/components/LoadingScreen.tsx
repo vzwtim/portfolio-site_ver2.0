@@ -1,17 +1,31 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import LogoDrawing from "./LogoDrawing";
 
-/** One short introduction per document visit; internal navigation stays immediate. */
+let introduced = false;
+const INTRO_KEY = "portfolio-home-intro";
+
+/** Introduce the first home visit in this tab; work pages never show a loader. */
 export default function LoadingScreen() {
-  const [visible, setVisible] = useState(true);
+  const pathname = usePathname();
+  const [visible, setVisible] = useState(false);
+  const enteredOnHome = useRef(pathname === "/");
+  const startedHere = useRef(false);
+
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setVisible(false);
-      return;
-    }
+    if (!enteredOnHome.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (introduced && !startedHere.current) return;
+    try {
+      if (sessionStorage.getItem(INTRO_KEY) && !startedHere.current) return;
+      sessionStorage.setItem(INTRO_KEY, "seen");
+    } catch { /* The in-memory flag also works when browser storage is disabled. */ }
+    introduced = true;
+    startedHere.current = true;
+    setVisible(true);
+
     const started = performance.now();
     let finishTimer: ReturnType<typeof setTimeout>;
     const finish = () => {
@@ -24,6 +38,7 @@ export default function LoadingScreen() {
     return () => { clearTimeout(limit); clearTimeout(finishTimer); window.removeEventListener("load", finish); };
   }, []);
 
+  if (pathname !== "/") return null;
   return <AnimatePresence>{visible && <motion.div
     className="logoLoading" data-logo-loading aria-hidden="true"
     initial={{ opacity: 1 }} exit={{ opacity: 0, y: -12 }}

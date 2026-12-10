@@ -8,7 +8,7 @@
 .field {
   position: relative;
   height: clamp(33rem, 53vw, 39rem);
-  overflow: clip;
+  overflow: visible;
   isolation: isolate;
 }
 
@@ -20,6 +20,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
+  contain: layout style;
 }
 
 .node[data-active="true"] { z-index: 3; }
@@ -38,6 +39,7 @@
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
+  will-change: transform, opacity;
 }
 
 .orb {
@@ -87,11 +89,9 @@
 .skin::after {
   background-image:
     radial-gradient(ellipse 19% 7% at 30% 23%, #fffffff0 25%, #fff0 100%),
-    radial-gradient(ellipse 23% 8% at 68% 81%, #fffc 12%, #fff0 100%),
-    var(--paper-grain);
-  background-size: 100% 100%, 100% 100%, 52px 52px;
+    radial-gradient(ellipse 23% 8% at 68% 81%, #fffc 12%, #fff0 100%);
+  background-size: 100% 100%, 100% 100%;
   opacity: .68;
-  mix-blend-mode: soft-light;
 }
 
 .pigment {
