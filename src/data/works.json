@@ -49,12 +49,12 @@
   {
     "id": "railway-led-map",
     "title": "鉄道LEDマップ基板",
-    "description": "鉄道の路線図がLEDで光る地図基板を、ESP32を載せて自作している制作途中のプロジェクト。回路と基板のパターン設計から進め、改訂版はDRC（デザインルールチェック）を違反0件で通過した。ただし0.20mmの小径穴が製造費を大きく押し上げると分かり、完成を急ぐのではなく、小径穴を避ける設計へ作り直している。「動いた」だけでなく、量産や製造コストまで含めて設計判断を記録しながら進めるための実験でもある。",
+    "description": "鉄道の光を、小さな基板の上に。13個のLEDを一直線に並べ、路線図として楽しむ電子工作「Rail Glow」。回路・配線パターン・車両イラストのシルクまで設計し、USB-C充電版とコイン電池版の試作発注を進めている。部品選定や実装方法、製造費を検討しながら、手元に置けるプロダクトへ仕上げる実験。",
     "images": [
-      "/images/portfolio/led-pcb-placeholder.svg"
+      "/images/portfolio/rail-glow-route13.webp"
     ],
     "imageCaptions": {
-      "/images/portfolio/led-pcb-placeholder.svg": "基板パターンの模式図（実物の写真は準備中）"
+      "/images/portfolio/rail-glow-route13.webp": "Rail Glow ROUTE13：試作発注用Gerberデータから描画した表面の基板図"
     },
     "bgColor": "#e6ecec",
     "tags": [

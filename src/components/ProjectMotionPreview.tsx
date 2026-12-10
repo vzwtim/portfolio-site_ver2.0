@@ -6,8 +6,8 @@ import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from 
 import styles from "@/app/refresh.module.css";
 
 /** Load on demand; hover/focus plays, touch has its own control. */
-export default function ProjectMotionPreview({ image, href, title, ratio, children, videoSrc = "/videos/odo-drawing-loop.mp4", fit = "cover" }: {
-  image: string; href: string; title: string; ratio: string; children: ReactNode; videoSrc?: string; fit?: "cover" | "contain";
+export default function ProjectMotionPreview({ image, href, title, ratio, frameRatio, children, videoSrc = "/videos/odo-drawing-loop.mp4", fit = "cover" }: {
+  image: string; href: string; title: string; ratio: string; frameRatio?: string; children: ReactNode; videoSrc?: string; fit?: "cover" | "contain";
 }) {
   const root = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -44,11 +44,11 @@ export default function ProjectMotionPreview({ image, href, title, ratio, childr
     return () => { observer.disconnect(); document.removeEventListener("visibilitychange", visibility); };
   }, []);
   return <div ref={root}>
-    <div className={styles.topicImage} style={{ "--source-ratio": ratio, aspectRatio: fit === "contain" ? ratio : undefined } as CSSProperties} data-fit={fit}>
+    <div className={styles.topicImage} style={{ "--source-ratio": ratio, aspectRatio: frameRatio ?? (fit === "contain" ? ratio : undefined) } as CSSProperties} data-fit={fit}>
       <Link href={href} className={styles.projectMotionLink} aria-label={`${title}の詳細を見る`} data-project-image
         onPointerEnter={event => { if (event.pointerType === "mouse") void start(); }}
         onPointerLeave={stop} onFocus={() => void start()} onBlur={stop}>
-        <Image src={image} alt="" fill quality={90} sizes="(max-width: 600px) calc(100vw - 40px), (max-width: 1023px) calc(50vw - 44px), 520px" />
+        <Image src={image} alt="" fill style={{ objectFit: fit }} quality={90} sizes="(max-width: 600px) calc(100vw - 40px), (max-width: 1023px) calc(50vw - 44px), 520px" />
         <video ref={video} className={styles.projectMotionVideo} data-playing={playing} style={{ objectFit: fit, background: fit === "contain" ? "#f1efe7" : undefined }}
           muted loop playsInline preload="none" aria-hidden="true" onError={stop} />
       </Link>
