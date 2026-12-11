@@ -5,7 +5,7 @@ import styles from "./IngredientSculpture.module.css";
 import { startIngredientFallback } from "./ingredientFallback";
 
 const vertex = `attribute vec2 position; void main(){gl_Position=vec4(position,0.,1.);}`;
-// Five signed-distance sculptures: ceramic loops, folded pigment and a ridged seed.
+// Analytic food surfaces: carrot, shiitake, fried tofu, scallion and rice.
 // A single full-screen triangle keeps this independent of a 3D runtime or asset download.
 const fragment = `
 precision highp float;
@@ -15,76 +15,73 @@ uniform float time;
 uniform float scroll;
 uniform float impulse;
 mat2 rot(float a){float s=sin(a),c=cos(a);return mat2(c,-s,s,c);}
-float torus(vec3 p,vec2 r){
- float a=atan(p.y,p.x);
- vec2 q=rot(a+time*.06)*vec2(length(p.xy)-r.x-.13*cos(a*3.+time*.12),p.z);
- vec2 radii=vec2(r.y,.065);
- float k0=length(q/radii),k1=length(q/(radii*radii));
- return k0*(k0-1.)/max(k1,.001);
-}
+float ellipsoid(vec3 p,vec3 r){float k0=length(p/r),k1=length(p/(r*r));return k0*(k0-1.)/max(k1,.0001);}
+float roundBox(vec3 p,vec3 b,float r){vec3 q=abs(p)-b;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.)-r;}
+float onion(vec3 p,float r){vec2 q=abs(vec2(length(p.xy)-r,p.z))-vec2(.085,.085);return length(max(q,0.))+min(max(q.x,q.y),0.)-.018;}
 vec2 nearest(vec2 a,vec2 b){return a.x<b.x?a:b;}
 vec2 scene(vec3 p){
-  float t=time*.15;
-  p.xy=rot(pointer.x*.26+scroll*.16)*p.xy;
-  p.xz=rot(pointer.x*.32)*p.xz;
-  p.yz=rot(pointer.y*.26)*p.yz;
-  vec3 q=p-vec3(-1.85,.30+sin(t)*.12,-.30);
-  q.yz=rot(.65+sin(t*.8)*.25)*q.yz;
-  q.xz=rot(-.5+cos(t)*.20)*q.xz;
-  float a=atan(q.y,q.x);q.z+=.15*sin(a*3.+t);
-  vec2 d=vec2(torus(q,vec2(1.82,.155+impulse*.035)),1.);
-  q=p-vec3(.10,1.85+sin(t+1.)*.12,-.60);
-  q.xy=rot(-.5+t*.22)*q.xy;q.yz=rot(.9)*q.yz;
-  a=atan(q.y,q.x);q.z+=.17*sin(a*2.-t);
-  d=nearest(d,vec2(torus(q,vec2(1.12,.235)),2.));
-  q=p-vec3(-.35,-1.85+sin(t+2.)*.13,.15);
-  q.xy=rot(.6-t*.3)*q.xy;q.xz=rot(.8)*q.xz;
-  a=atan(q.y,q.x);q.z+=.13*cos(a*3.+t);
-  d=nearest(d,vec2(torus(q,vec2(1.2,.26)),3.));
-  q=p-vec3(2.15,.20+sin(t+3.)*.15,-.35);
-  q.xy=rot(.6+t*.23)*q.xy;q.yz=rot(-.9)*q.yz;
-  d=nearest(d,vec2(torus(q,vec2(1.75,.12)),4.));
-  q=p-vec3(-2.85,-1.7+cos(t)*.18,.8);
-  q.xy=rot(-.65+t*.3)*q.xy;q.xz=rot(.45)*q.xz;
-  float seed=length(q/vec3(.42,.72,.40))-1.;
-  seed*=.40;seed+=.012*sin(atan(q.z,q.x)*22.);
-  d=nearest(d,vec2(seed,5.));
-  return d;
+ float t=time*.23;
+ p*=1.-impulse*.025;
+ p.xy=rot(pointer.x*.20+scroll*.12)*p.xy;
+ p.xz=rot(pointer.x*.25)*p.xz;p.yz=rot(pointer.y*.18)*p.yz;
+ vec3 q=p-vec3(-2.55,.60+sin(t)*.12,.35);
+ q.xy=rot(-.65+sin(t*.7)*.12)*q.xy;q.xz=rot(.38)*q.xz;q.yz=rot(.3)*q.yz;
+ vec2 d=vec2(roundBox(q,vec3(.87,.115,.12),.048),1.);
+ q=p-vec3(-.05,2.03+sin(t+1.)*.12,-.05);
+ q.xy=rot(-.28+sin(t*.7)*.16)*q.xy;q.yz=rot(.6)*q.yz;
+ float cap=max(ellipsoid(q,vec3(.87,.54,.65)),-q.y);
+ d=nearest(d,vec2(cap,2.));
+ d=nearest(d,vec2(ellipsoid(q-vec3(.02,-.28,0.),vec3(.155,.43,.15)),6.));
+ q=p-vec3(.02,-2.02+sin(t+2.)*.10,.35);
+ q.xy=rot(.35+sin(t*.6)*.10)*q.xy;q.yz=rot(.3)*q.yz;q.xz=rot(-.26)*q.xz;
+ d=nearest(d,vec2(roundBox(q,vec3(.68,.35,.145),.09),3.));
+ q=p-vec3(2.40,.85+sin(t+3.)*.13,.1);
+ q.xy=rot(t*.12)*q.xy;q.yz=rot(.4)*q.yz;q.xz=rot(.58)*q.xz;
+ d=nearest(d,vec2(onion(q,.48),4.));
+ q=p-vec3(1.88,2.23+sin(t+1.4)*.09,-.3);
+ q.yz=rot(-.45)*q.yz;q.xz=rot(.4)*q.xz;
+ d=nearest(d,vec2(onion(q,.30),4.));
+ q=p-vec3(-2.75,-1.68+sin(t+4.)*.10,.4);
+ q.xy=rot(-.45+sin(t)*.12)*q.xy;q.xz=rot(.25)*q.xz;
+ d=nearest(d,vec2(ellipsoid(q,vec3(.155,.415,.13)),5.));
+ q=p-vec3(-2.25,-1.99+sin(t+4.)*.1,.3);q.xy=rot(.55)*q.xy;
+ d=nearest(d,vec2(ellipsoid(q,vec3(.145,.38,.13)),5.));
+ q=p-vec3(-3.08,-2.10+sin(t+4.)*.1,.3);q.xy=rot(.65)*q.xy;
+ d=nearest(d,vec2(ellipsoid(q,vec3(.13,.35,.12)),5.));
+ return d;
 }
-vec3 normal(vec3 p){vec2 e=vec2(.002,0.);return normalize(vec3(scene(p+e.xyy).x-scene(p-e.xyy).x,scene(p+e.yxy).x-scene(p-e.yxy).x,scene(p+e.yyx).x-scene(p-e.yyx).x));}
-float shadow(vec3 p,vec3 l){float s=1.,h=.04;for(int i=0;i<14;i++){float d=scene(p+l*h).x;s=min(s,9.*d/h);h+=clamp(d,.05,.25);}return clamp(s,.35,1.);}
-vec3 pigment(float id){
- if(id<1.5)return vec3(.12,.46,.38);
- if(id<2.5)return vec3(.75,.32,.25);
- if(id<3.5)return vec3(.83,.68,.39);
- if(id<4.5)return vec3(.48,.63,.57);
- return vec3(.82,.77,.64);
+vec3 normal(vec3 p){vec2 e=vec2(.0015,0.);return normalize(vec3(scene(p+e.xyy).x-scene(p-e.xyy).x,scene(p+e.yxy).x-scene(p-e.yxy).x,scene(p+e.yyx).x-scene(p-e.yyx).x));}
+float shadow(vec3 p,vec3 l){float s=1.,h=.03;for(int i=0;i<14;i++){float d=scene(p+l*h).x;s=min(s,10.*d/h);h+=clamp(d,.025,.20);}return clamp(s,.4,1.);}
+float noise(vec3 p){return fract(sin(dot(floor(p),vec3(127.1,311.7,74.7)))*43758.5453);}
+vec3 pigment(float id,vec3 p,vec3 n){
+ if(id<1.5){float ridge=sin(p.x*48.+p.y*60.)*.025;return vec3(.91,.37,.095)+ridge;}
+ if(id<2.5){
+  if(n.y<-.40){float gills=.055*sin(atan(p.z,p.x)*52.);return vec3(.77,.66,.46)+gills;}
+  float fleck=noise(p*80.);return mix(vec3(.31,.17,.09),vec3(.53,.35,.19),fleck*.6);
+ }
+ if(id<3.5){float pores=smoothstep(.70,.96,noise(p*75.));return mix(vec3(.85,.63,.28),vec3(.60,.39,.13),pores*.45);}
+ if(id<4.5){float cut=smoothstep(.25,.80,abs(n.z));float layer=.05*sin(length(p.xy)*110.);return mix(vec3(.18,.40,.12),vec3(.76,.84,.38),cut)+layer;}
+ if(id<5.5)return vec3(.96,.92,.79);
+ return vec3(.81,.73,.55);
 }
 void main(){
- vec2 uv=(gl_FragCoord.xy-.5*resolution)/resolution.y;
- float aspect=resolution.x/resolution.y;
- vec3 ro=vec3(uv*6.4,7.5),rd=vec3(0.,0.,-1.);
- vec3 bg=vec3(.944,.942,.912);
- vec3 col=bg;float travel=0.;vec2 hit=vec2(1.);
- for(int i=0;i<80;i++){hit=scene(ro+rd*travel);if(hit.x<.002||travel>12.)break;travel+=hit.x*.7;}
- if(hit.x<.004&&travel<12.){
-   vec3 p=ro+rd*travel,n=normal(p),light=normalize(vec3(-.7,1.,2.));
-   float diffuse=max(dot(n,light),0.);float ao=clamp(scene(p+n*.16).x/.16,.55,1.);
-   vec3 base=pigment(hit.y);
-   float texture=sin(p.x*160.)*sin(p.y*180.)*.012;
-   col=(base+texture)*(.38+diffuse*.62)*ao*shadow(p+n*.015,light);
-   float spec=pow(max(dot(n,normalize(light-rd)),0.),44.);
-   float rim=pow(1.-max(n.z,0.),3.);
-   col+=vec3(.91,.93,.83)*spec*.38+vec3(.10,.18,.15)*rim*.3;
-   col=mix(col,bg,smoothstep(8.,12.,travel)*.25);
+ vec2 uv=(gl_FragCoord.xy-.5*resolution)/resolution.y;float aspect=resolution.x/resolution.y;
+ vec3 ro=vec3(uv*6.4,7.5),rd=vec3(0.,0.,-1.);vec3 bg=vec3(.944,.942,.912),col=bg;
+ float travel=0.;vec2 hit=vec2(1.);
+ for(int i=0;i<88;i++){hit=scene(ro+rd*travel);if(hit.x<.001||travel>12.)break;travel+=max(hit.x*.75,.0005);}
+ if(hit.x<.002&&travel<12.){
+  vec3 p=ro+rd*travel,n=normal(p),light=normalize(vec3(-.7,1.,2.));
+  float diffuse=max(dot(n,light),0.),ao=clamp(scene(p+n*.12).x/.12,.65,1.);
+  col=pigment(hit.y,p,n)*(.43+.57*diffuse)*ao*shadow(p+n*.01,light);
+  float gloss=hit.y>4.5?.24:.11;
+  col+=vec3(1.,.97,.84)*pow(max(dot(n,normalize(light-rd)),0.),34.)*gloss;
  }
- // Quiet centre for type; preserve saturated material around the perimeter.
- float quiet=exp(-pow((uv.x+aspect*.23)*2.1,2.)-pow((uv.y-.04)*2.3,2.));
- col=mix(col,bg,quiet*.84);
+ float quiet=exp(-pow((uv.x+aspect*.23)*2.2,2.)-pow((uv.y-.04)*2.5,2.));
+ col=mix(col,bg,quiet*.60);
  float grain=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5;
- col+=grain*.018;
- gl_FragColor=vec4(col,1.);
-}`;
+ col+=grain*.008;gl_FragColor=vec4(col,1.);
+}
+`;
 
 export default function IngredientSculpture() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -119,11 +116,11 @@ export default function IngredientSculpture() {
     let frame = 0, visible = true, lost = false, last = 0, elapsed = 0, pulse = 0, targetPulse = 0;
     let disposeFallback: (() => void) | undefined;
     const target = { x:0, y:0 }, current = { x:0, y:0 };
-    let rect = host.getBoundingClientRect();
+    let rect = canvas.getBoundingClientRect();
     const resize = () => {
-      rect = host.getBoundingClientRect();
+      rect = canvas.getBoundingClientRect();
       // Cap pixel count rather than inheriting high-DPI screen resolution.
-      const scale = Math.min(1.1, Math.sqrt((rect.width<650?280000:700000)/(rect.width*rect.height)));
+      const scale = Math.min(1.1, Math.sqrt((rect.width<650?420000:1200000)/(rect.width*rect.height)));
       canvas.width = Math.max(1,Math.round(rect.width*scale)); canvas.height = Math.max(1,Math.round(rect.height*scale));
       gl.viewport(0,0,canvas.width,canvas.height);
       gl.uniform2f(uniforms.resolution,canvas.width,canvas.height);
@@ -147,13 +144,13 @@ export default function IngredientSculpture() {
     const leave = () => { target.x=0;target.y=0; };
     const press = () => { if(!reduced.matches)targetPulse=1; };
     const observer = new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(visible)start();else{cancelAnimationFrame(frame);frame=0;last=0;}},{threshold:0});
-    observer.observe(host);
-    const sizing = new ResizeObserver(()=>{resize();start();});sizing.observe(host);
+    observer.observe(canvas);
+    const sizing = new ResizeObserver(()=>{resize();start();});sizing.observe(canvas.parentElement ?? host);
     const onLoss = (e: Event) => { e.preventDefault();lost=true;cancelAnimationFrame(frame);delete canvas.dataset.ready;disposeFallback=fallback(); };
     resize();start();
     host.addEventListener("pointermove",move,{passive:true});host.addEventListener("pointerleave",leave);host.addEventListener("pointerdown",press,{passive:true});
     document.addEventListener("visibilitychange",start);reduced.addEventListener("change",start);canvas.addEventListener("webglcontextlost",onLoss);
     return()=>{disposeFallback?.();cancelAnimationFrame(frame);observer.disconnect();sizing.disconnect();host.removeEventListener("pointermove",move);host.removeEventListener("pointerleave",leave);host.removeEventListener("pointerdown",press);document.removeEventListener("visibilitychange",start);reduced.removeEventListener("change",start);canvas.removeEventListener("webglcontextlost",onLoss);gl.deleteBuffer(buffer);shaders.forEach(s=>gl.deleteShader(s));gl.deleteProgram(program);};
   }, []);
-  return <div className={styles.scene} aria-hidden="true"><div className={styles.fallback}><i/><i/><i/></div><canvas ref={fallbackRef} className={styles.canvas}/><canvas ref={ref} className={styles.canvas}/><span className={styles.caption}>FIVE INGREDIENTS.<br/>ALWAYS IN THE MAKING.</span></div>;
+  return <div className={styles.scene} aria-hidden="true"><div className={styles.fallback}/><canvas ref={fallbackRef} className={styles.canvas}/><canvas ref={ref} className={styles.canvas}/><span className={styles.caption}>FIVE INGREDIENTS.<br/>ONE BOWL, MANY POSSIBILITIES.</span></div>;
 }

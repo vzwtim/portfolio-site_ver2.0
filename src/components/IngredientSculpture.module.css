@@ -3,8 +3,5 @@
 .canvas[data-ready="true"] { opacity:1; }
 .caption { position:absolute; left:4.8%; bottom:2.5rem; color:#477a6b; font:500 .55rem/1.7 monospace; letter-spacing:.14em; }
 .fallback { position:absolute; inset:0; background:#f1f0e9; overflow:hidden; }
-.fallback i { position:absolute; width:48%; aspect-ratio:1; border:24px solid #83a799; border-radius:50%; left:-12%; top:10%; transform:rotateX(50deg) rotate(-35deg); opacity:.35; }
-.fallback i:nth-child(2) { border-color:#c27e68; left:35%; top:-25%; width:38%; }
-.fallback i:nth-child(3) { border-color:#c7ac77; left:25%; top:65%; width:32%; }
-@media(max-width:600px) { .scene { z-index:1; height:max(100svh,32rem); opacity:.42; mix-blend-mode:screen; } .caption { display:none; } .fallback { display:none; } .canvas { mask-image:linear-gradient(#000,transparent 32%,transparent 62%,#000); } }
+@media(max-width:600px) { .scene { z-index:0; top:max(100svh,32rem); bottom:0; height:auto; opacity:.65; } .caption { display:none; } .fallback { display:none; } .canvas { mask-image:linear-gradient(transparent,#000 20%,#000 85%,transparent); } }
 @media(prefers-reduced-motion:reduce) { .canvas { transition:none; } }
