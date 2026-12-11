@@ -192,10 +192,10 @@ html.lenis { scroll-behavior:auto !important; }
 }
 
 /* The real logo is drawn once, then its original pigments settle into the lines. */
-.logoLoading { position:fixed; inset:0; z-index:10010; display:grid; place-items:center; background:#fff; pointer-events:none; animation:loaderFailOpen 0s 3s forwards; }
+.logoLoading { position:fixed; inset:0; z-index:10010; display:grid; place-items:center; background:#fff; pointer-events:none; animation:loaderFailOpen 0s 5s forwards; }
 .logoDrawing { width:min(76vw, 540px); height:auto; overflow:visible; }
-.logoDrawing path, .logoDrawing rect { stroke-width:2; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; stroke-dasharray:1; stroke-dashoffset:1; fill-opacity:0; animation:logoLine 1.05s cubic-bezier(.4,0,.2,1) both,logoPigment .4s .82s ease-out both; }
-.logoDrawing g:nth-of-type(2n) path, .logoDrawing > path:nth-of-type(3n) { animation-delay:.08s,.9s; }
+.logoDrawing path, .logoDrawing rect { stroke-width:2; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; stroke-dasharray:1; stroke-dashoffset:1; fill-opacity:0; animation:logoLine 1.9s cubic-bezier(.4,0,.2,1) both,logoPigment .65s 1.6s ease-out both; }
+.logoDrawing g:nth-of-type(2n) path, .logoDrawing > path:nth-of-type(3n) { animation-delay:.14s,1.74s; }
 @keyframes logoLine { to { stroke-dashoffset:0; } }
 @keyframes logoPigment { to { fill-opacity:1; stroke-opacity:0; } }
 @keyframes loaderFailOpen { to { visibility:hidden; } }

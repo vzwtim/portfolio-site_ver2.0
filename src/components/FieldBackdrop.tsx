@@ -1,16 +1,9 @@
+import IngredientSculpture from "./IngredientSculpture";
 import styles from "@/app/refresh.module.css";
 
 /** Decorative layers stay out of the reading and keyboard order. */
 export function IngredientField() {
-  return <div className={styles.ingredientField} aria-hidden="true" data-parallax="ingredients">
-    <svg viewBox="0 0 700 800" fill="none">
-      {[0, 1, 2, 3, 4].map((i) => <g key={i} className={styles.ingredient} style={{ "--ingredient": i } as React.CSSProperties}>
-        <ellipse cx={320 + (i % 2) * 30} cy={375} rx={125 + i * 31} ry={240 - i * 19} transform={`rotate(${i * 37} 350 400)`} />
-        <circle cx={320 + i * 38} cy={135 + i * 29} r={5 + i} />
-      </g>)}
-    </svg>
-    <span className={styles.ingredientCaption}>FIVE INGREDIENTS.<br />ONE ONGOING EXPERIMENT.</span>
-  </div>;
+  return <IngredientSculpture />;
 }
 
 const drawingStages = [

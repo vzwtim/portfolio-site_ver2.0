@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import LogoDrawing from "./LogoDrawing";
 
 let introduced = false;
-const INTRO_KEY = "portfolio-home-intro";
+const INTRO_KEY = "portfolio-home-intro-v2";
 
 /** Introduce the first home visit in this tab; work pages never show a loader. */
 export default function LoadingScreen() {
@@ -30,11 +30,11 @@ export default function LoadingScreen() {
     let finishTimer: ReturnType<typeof setTimeout>;
     const finish = () => {
       clearTimeout(finishTimer);
-      finishTimer = setTimeout(() => setVisible(false), Math.max(0, 1250 - (performance.now() - started)));
+      finishTimer = setTimeout(() => setVisible(false), Math.max(0, 2700 - (performance.now() - started)));
     };
     if (document.readyState === "complete") finish();
     else window.addEventListener("load", finish, { once: true });
-    const limit = setTimeout(() => setVisible(false), 2400);
+    const limit = setTimeout(() => setVisible(false), 4200);
     return () => { clearTimeout(limit); clearTimeout(finishTimer); window.removeEventListener("load", finish); };
   }, []);
 
@@ -42,6 +42,6 @@ export default function LoadingScreen() {
   return <AnimatePresence>{visible && <motion.div
     className="logoLoading" data-logo-loading aria-hidden="true"
     initial={{ opacity: 1 }} exit={{ opacity: 0, y: -12 }}
-    transition={{ duration: .42, ease: [.22, 1, .36, 1] }}
+    transition={{ duration: .8, ease: [.22, 1, .36, 1] }}
   ><LogoDrawing /></motion.div>}</AnimatePresence>;
 }
