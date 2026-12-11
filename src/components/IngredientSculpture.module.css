@@ -17,14 +17,15 @@
 .scene ~ :global([data-reveal="copy"]) a,
 .scene ~ :global([data-reveal="copy"]) button { pointer-events:auto; }
 
+.inkLayer { opacity:.78; }
+.pigment { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
 .inkLayer,.impactLayer { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
-.inkBloom { position:absolute; pointer-events:none; border-radius:42% 58% 54% 46% / 49% 39% 61% 51%; filter:blur(clamp(10px,1.6vw,24px)); background:radial-gradient(ellipse at 34% 43%,rgb(var(--ink-a) / .48),rgb(var(--ink-a) / .25) 36%,transparent 69%),radial-gradient(ellipse at 67% 54%,rgb(var(--ink-b) / .43),rgb(var(--ink-b) / .22) 39%,transparent 72%),radial-gradient(ellipse at 46% 68%,rgb(var(--ink-a) / .20),transparent 65%); animation:inkSpread 15s cubic-bezier(.18,.66,.25,1) both; will-change:transform,opacity; }
+.inkBloom { position:absolute; pointer-events:none; border-radius:42% 58% 54% 46% / 49% 39% 61% 51%; filter:blur(clamp(10px,1.6vw,24px)); background:radial-gradient(ellipse at 34% 43%,rgb(var(--ink-a) / .48),rgb(var(--ink-a) / .25) 36%,transparent 69%),radial-gradient(ellipse at 67% 54%,rgb(var(--ink-b) / .43),rgb(var(--ink-b) / .22) 39%,transparent 72%),radial-gradient(ellipse at 46% 68%,rgb(var(--ink-a) / .20),transparent 65%); animation:inkSpread 6s cubic-bezier(.18,.66,.25,1) both; will-change:transform,opacity; }
 @keyframes inkSpread {
   0% { transform:translate(-50%,-50%) rotate(var(--ink-rotation)) scale(.025); opacity:0; }
   4% { opacity:var(--ink-opacity); }
   36% { transform:translate(-50%,-50%) rotate(var(--ink-rotation)) scale(1); opacity:var(--ink-opacity); }
-  64% { opacity:calc(var(--ink-opacity) * .70); }
-  100% { transform:translate(-50%,-50%) rotate(var(--ink-rotation)) scale(1.35); opacity:0; }
+  100% { transform:translate(-50%,-50%) rotate(var(--ink-rotation)) scale(1.35); opacity:calc(var(--ink-opacity) * .72); }
 }
 .impactBurst { position:absolute; width:0; height:0; pointer-events:none; animation:impactFade .85s ease-out both; }
 .impactBurst i { position:absolute; width:36px; height:36px; left:-18px; top:-18px; border:1px solid rgb(var(--ink-a) / .7); border-radius:50%; box-shadow:0 0 0 3px rgb(255 255 255 / .45); animation:impactRing .8s ease-out both; }
@@ -35,7 +36,7 @@
 @keyframes impactDrop { from { transform:translate(0,0) scale(.4); } to { transform:translate(var(--drop-x),var(--drop-y)) scale(.8); } }
 .scene[data-paused="true"] .inkBloom,.scene[data-paused="true"] .impactBurst,.scene[data-paused="true"] .impactBurst * { animation-play-state:paused; }
 @media(prefers-reduced-motion:reduce) {
-  .inkBloom { animation:inkStill 5s ease-out both; will-change:opacity; }
+  .inkBloom { animation:inkStill .2s ease-out both; will-change:opacity; }
   .impactBurst { display:none; }
 }
-@keyframes inkStill { from { transform:translate(-50%,-50%); opacity:.5; } to { transform:translate(-50%,-50%); opacity:0; } }
+@keyframes inkStill { from { transform:translate(-50%,-50%) rotate(var(--ink-rotation)) scale(1.35); opacity:0; } to { transform:translate(-50%,-50%) rotate(var(--ink-rotation)) scale(1.35); opacity:calc(var(--ink-opacity) * .72); } }

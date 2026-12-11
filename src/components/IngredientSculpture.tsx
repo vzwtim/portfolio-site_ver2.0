@@ -53,11 +53,12 @@ export default function IngredientSculpture() {
   const canvasRef=useRef<HTMLCanvasElement>(null);
   const postersRef=useRef<HTMLDivElement>(null);
   const inkRef=useRef<HTMLDivElement>(null);
+  const pigmentRef=useRef<HTMLCanvasElement>(null);
   const impactsRef=useRef<HTMLDivElement>(null);
   useEffect(()=>{
-    const root=ref.current,canvas=canvasRef.current,posters=postersRef.current,ink=inkRef.current,impacts=impactsRef.current;
+    const root=ref.current,canvas=canvasRef.current,posters=postersRef.current,ink=inkRef.current,impacts=impactsRef.current,pigment=pigmentRef.current;
     const host=root?.closest<HTMLElement>("[data-motion-section]");
-    if(!root||!canvas||!posters||!host||!ink||!impacts)return;
+    if(!root||!canvas||!posters||!host||!ink||!impacts||!pigment)return;
     const reduced=matchMedia("(prefers-reduced-motion: reduce)");
     const abort=new AbortController();
     let disposed=false,visible=false,frame=0,last=0,elapsed=0,width=1,height=1;
@@ -81,6 +82,24 @@ export default function IngredientSculpture() {
       poses.forEach((pose,index)=>{const d=Math.hypot(point.x-pose.x,point.y-pose.y)/(ingredients[index].size*.48);if(d<distance){distance=d;closest=index;}});
       return closest;
     };
+    // Finished washes are flattened into one fixed-size canvas, never erased.
+    const pigmentContext=pigment.getContext("2d");
+    const liveBlooms=new Map<HTMLElement,()=>void>();
+    const resizePigment=()=>{
+      const ratio=Math.min(1.5,1400/Math.max(width,height));
+      const w=Math.max(1,Math.round(width*ratio)),h=Math.max(1,Math.round(height*ratio));
+      if(pigment.width===w&&pigment.height===h)return;
+      const previous=document.createElement("canvas");previous.width=pigment.width;previous.height=pigment.height;
+      previous.getContext("2d")?.drawImage(pigment,0,0);
+      pigment.width=w;pigment.height=h;
+      pigmentContext?.drawImage(previous,0,0,w,h);
+    };
+    const finishBloom=(element:HTMLElement)=>{
+      const deposit=liveBlooms.get(element);if(!deposit)return;
+      // If Canvas 2D is unavailable, keep the completed CSS wash visible.
+      if(!pigmentContext){element.style.willChange="auto";return;}
+      deposit();liveBlooms.delete(element);element.remove();
+    };
     const contactCooldown=new Map<string,number>();
     let lastBloom=-1000,impactCount=0;
     const emitImpact=(x:number,y:number,speed:number,i:number,j:number,now:number)=>{
@@ -93,14 +112,33 @@ export default function IngredientSculpture() {
         element.style.left=`${left}px`;element.style.top=`${top}px`;
         element.style.setProperty("--ink-a",physics[ingredients[i].model].color);
         element.style.setProperty("--ink-b",physics[ingredients[j].model].color);
-        element.addEventListener("animationend",event=>{if(event.target===element)element.remove();});
       };
       const bloom=document.createElement("div");bloom.className=styles.inkBloom;decorate(bloom);
       const diameter=Math.min(1440,Math.max(340,Math.max(width,height)*(.4+strength*.85)));
       bloom.style.width=`${diameter}px`;bloom.style.height=`${diameter*.88}px`;
       bloom.style.setProperty("--ink-opacity",String(.55+strength*.32));
       bloom.style.setProperty("--ink-rotation",`${impactCount*137.5%360}deg`);
-      ink.append(bloom);while(ink.children.length>6)ink.firstElementChild?.remove();
+      const u=left/width,v=top/height,size=diameter/Math.max(width,height),rotation=(impactCount*137.5%360)*Math.PI/180;
+      const opacity=(.55+strength*.32)*.72;
+      liveBlooms.set(bloom,()=>{
+        const ctx=pigmentContext;if(!ctx)return;
+        const w=size*Math.max(width,height),h=w*.88;
+        ctx.save();ctx.setTransform(pigment.width/width,0,0,pigment.height/height,0,0);
+        ctx.translate(u*width,v*height);ctx.rotate(rotation);ctx.scale(1.35,1.35);ctx.globalAlpha=opacity;
+        const wash=(x:number,y:number,color:string,center:number,edge:number)=>{
+          ctx.save();ctx.translate(x*w,y*h);ctx.scale(w*.80,h*.80);
+          const gradient=ctx.createRadialGradient(0,0,0,0,0,1);
+          gradient.addColorStop(0,`rgb(${color} / ${center})`);gradient.addColorStop(.36,`rgb(${color} / ${edge})`);gradient.addColorStop(.75,`rgb(${color} / 0)`);
+          ctx.fillStyle=gradient;ctx.fillRect(-1,-1,2,2);ctx.restore();
+        };
+        wash(-.16,-.07,physics[ingredients[i].model].color,.48,.25);
+        wash(.17,.04,physics[ingredients[j].model].color,.43,.22);
+        wash(-.04,.18,physics[ingredients[i].model].color,.20,.08);
+        ctx.restore();
+      });
+      bloom.addEventListener("animationend",event=>{if(event.target===bloom)finishBloom(bloom);});
+      ink.append(bloom);
+      if(pigmentContext)while(liveBlooms.size>6){const oldest=liveBlooms.keys().next().value;if(oldest)finishBloom(oldest);else break;}
       if(reduced.matches)return;
       const burst=document.createElement("div");burst.className=styles.impactBurst;decorate(burst);
       const ring=document.createElement("i");burst.append(ring);
@@ -110,6 +148,7 @@ export default function IngredientSculpture() {
         drop.style.setProperty("--drop-y",`${Math.sin(angle)*distance}px`);
         drop.style.setProperty("--drop-size",`${3+strength*4+(k%2)*2}px`);burst.append(drop);
       }
+      burst.addEventListener("animationend",event=>{if(event.target===burst)burst.remove();});
       impacts.append(burst);while(impacts.children.length>8)impacts.firstElementChild?.remove();
     };
     const solveContacts=(now:number)=>{
@@ -155,7 +194,7 @@ export default function IngredientSculpture() {
       });
       native?.draw();
     };
-    const resize=()=>{const rect=root.getBoundingClientRect();width=Math.max(1,rect.width);height=Math.max(1,rect.height);updatePoses();native?.resize();paint();};
+    const resize=()=>{const rect=root.getBoundingClientRect();width=Math.max(1,rect.width);height=Math.max(1,rect.height);resizePigment();updatePoses();native?.resize();paint();};
     const integrate=(dt:number,now:number)=>{
       bodies.forEach((body,index)=>{
         body.hover+=((hovered===index?1:0)-body.hover)*(1-Math.exp(-dt*9));
@@ -182,7 +221,7 @@ export default function IngredientSculpture() {
       const steps=Math.max(1,Math.ceil(dt*120));
       for(let step=0;step<steps;step++){integrate(dt/steps,now);solveContacts(now);}
       updatePoses();paint();
-      const active=drag||ink.children.length>0||bodies.some(body=>Math.abs(body.vx)+Math.abs(body.vy)+body.hover>.005);
+      const active=drag||liveBlooms.size>0||bodies.some(body=>Math.abs(body.vx)+Math.abs(body.vy)+body.hover>.005);
       if(!reduced.matches||active)frame=requestAnimationFrame(draw);
     };
     const start=()=>{if(!frame&&!disposed&&visible&&!document.hidden)frame=requestAnimationFrame(draw);};
@@ -293,11 +332,11 @@ export default function IngredientSculpture() {
     };
     const contextLost=(event:Event)=>{event.preventDefault();root.dataset.renderer="poster";native?.dispose();native=undefined;};
     canvas.addEventListener("webglcontextlost",contextLost);void initialize();
-    return()=>{disposed=true;abort.abort();pause();ink.replaceChildren();impacts.replaceChildren();observer.disconnect();sizing.disconnect();native?.dispose();host.removeEventListener("pointermove",move);host.removeEventListener("pointerleave",leave);host.removeEventListener("pointerdown",down,true);host.removeEventListener("pointerup",release);host.removeEventListener("pointercancel",release);host.removeEventListener("lostpointercapture",release);host.style.cursor=originalCursor;document.removeEventListener("visibilitychange",visibility);reduced.removeEventListener("change",onMotion);canvas.removeEventListener("webglcontextlost",contextLost);};
+    return()=>{disposed=true;abort.abort();pause();liveBlooms.clear();impacts.replaceChildren();observer.disconnect();sizing.disconnect();native?.dispose();host.removeEventListener("pointermove",move);host.removeEventListener("pointerleave",leave);host.removeEventListener("pointerdown",down,true);host.removeEventListener("pointerup",release);host.removeEventListener("pointercancel",release);host.removeEventListener("lostpointercapture",release);host.style.cursor=originalCursor;document.removeEventListener("visibilitychange",visibility);reduced.removeEventListener("change",onMotion);canvas.removeEventListener("webglcontextlost",contextLost);};
   },[]);
 
   return <div ref={ref} className={styles.scene} aria-hidden="true">
-    <div ref={inkRef} className={styles.inkLayer}/>
+    <div ref={inkRef} className={styles.inkLayer}><canvas ref={pigmentRef} className={styles.pigment}/></div>
     <div ref={postersRef} className={styles.posters}>{ingredients.map((item,index)=><div className={styles.ingredient} data-ingredient={item.model} key={`${item.model}-${index}`}><Image src={`/models/ingredients/${item.model}.webp`} alt="" width={1536} height={1536} unoptimized loading="eager" /></div>)}</div>
     <canvas ref={canvasRef} className={styles.canvas}/>
     <div ref={impactsRef} className={styles.impactLayer}/>
