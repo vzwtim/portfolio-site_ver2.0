@@ -1,7 +1,7 @@
 # Hero ingredient models
 
-Downloaded 2026-12-11 from Mint's publicly released CC0 model library.
-GLBs include geometry, vertex normals, UVs and embedded PBR textures. The local WebP posters are studio renders of these exact GLBs, used when WebGL2 is unavailable or reduced motion is requested.
+Base ingredients downloaded 2026-12-11 from Mint's publicly released CC0 model library.
+The Mint GLBs include geometry, vertex normals, UVs and embedded PBR textures. The local WebP posters are studio renders of these exact GLBs, used when WebGL2 is unavailable or reduced motion is requested.
 
 | File | Model source | License |
 | --- | --- | --- |
@@ -22,6 +22,19 @@ Additional models (same CC0 license, downloaded 2026-12-11):
 | napa-cabbage.glb | https://mint.gg/free-3d-models/napa-cabbage |
 | boiled-egg.glb | https://mint.gg/free-3d-models/hard-boiled-egg-half |
 
-The egg asset depicts two ordinary boiled egg halves, not a quail egg. Pork, peeled shrimp and wood-ear mushrooms have not been substituted with unrelated assets. The active scene now uses carrot, shiitake, bok choy, napa cabbage and boiled egg, with eight instances.
+The egg asset depicts ordinary boiled egg halves. One of its two scene instances was replaced with bamboo shoot; one egg instance remains.
 
-Motion uses continuous mixed sine paths, per-ingredient speeds, depth drift and a slow full Y-axis rotation. Preview images share the same paths and screen-plane rotation. Native rendering runs at display refresh rate while visible; both renderers stop when off-screen or the page is hidden, and reduced motion stays static. Compact layouts contract the horizontal paths to keep ingredients visible.
+## Additional ingredients and edits
+
+| File | Source | Edits |
+| --- | --- | --- |
+| pork.glb | https://3d.freegameui.net/en/models/food-meat-kit (CC0) | Extracted PB_Block only, rounded cut edges; preserved its baked PBR textures. |
+| peeled-shrimp.glb | Original model created for this site | Continuous curved tailless prawn, rounded ends, shallow segmentation and ivory bands; no plate or garnish. |
+| bamboo-shoot.glb | Original model created for this site | Peeled tapered shoot with fine growth rings and three overlapping sheaths. |
+| wood-ear.glb | Original model created for this site | Three thickened cupped lobes with irregular curled rims. |
+
+The public Innerscene shrimp platter was evaluated but is **not used** in the delivered scene. The original assets above are real curved meshes with vertex normals; they do not use image planes or substitute primitives. All WebP previews are renders of the actual GLBs. Asset-building source is in scripts/build-ingredient-assets.py.
+
+## Interaction
+
+Ambient movement is limited to about 0.02 scene units (a few pixels) and a slight tilt. There is no continuous full rotation. Hover nudges only the nearest ingredient. Drag uses pointer capture and tracks recent pointer velocity; releasing throws the ingredient with damped inertia, angular momentum and soft viewport rebounds. After settling it slowly returns toward its original position. Links, buttons and the main photograph are excluded from picking. Individual ingredient targets use touch-action:none; the rest of the page retains scrolling. Hidden/off-screen animation pauses. Reduced motion disables ambient animation while retaining deliberate manual interaction. Native 3D meshes and high-resolution fallback previews share exactly the same physics poses.

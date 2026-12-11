@@ -9,3 +9,10 @@
 .caption { position:absolute; left:4.8%; bottom:2.5rem; color:#477a6b; font:500 .55rem/1.7 monospace; letter-spacing:.14em; }
 @media(max-width:600px) { .scene { top:max(100svh,32rem); bottom:0; height:auto; } .caption { display:none; } .readingSpace { background:radial-gradient(ellipse at 35% 45%,rgba(241,240,233,.86),rgba(241,240,233,.45) 55%,transparent); } }
 @media(prefers-reduced-motion:reduce) { .canvas,.posters { transition:none; } .ingredient { will-change:auto; } }
+.ingredient { pointer-events:auto; touch-action:none; user-select:none; -webkit-user-select:none; }
+.ingredient img { pointer-events:none; -webkit-user-drag:none; user-select:none; }
+.scene[data-dragging="true"] .ingredient { cursor:grabbing; }
+/* Keep links clickable while exposed ingredients receive mouse and touch input. */
+.scene ~ :global([data-reveal="copy"]) { pointer-events:none; }
+.scene ~ :global([data-reveal="copy"]) a,
+.scene ~ :global([data-reveal="copy"]) button { pointer-events:auto; }
