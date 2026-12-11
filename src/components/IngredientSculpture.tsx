@@ -6,12 +6,29 @@ import type { Object3D, WebGLRenderer, Material, Texture } from "three";
 import styles from "./IngredientSculpture.module.css";
 
 const ingredients = [
-  { model:"carrot", x:-2.55, y:.65, size:1.9, angle:.60, phase:0 },
-  { model:"shiitake", x:-.1, y:2.00, size:1.55, angle:.18, phase:1 },
-  { model:"scallion", x:2.45, y:1.6, size:1.85, angle:-.65, phase:2 },
-  { model:"snow-pea", x:.02, y:-1.95, size:1.75, angle:-.65, phase:3 },
-  { model:"shiitake", x:-2.75, y:-1.85, size:.85, angle:-.30, phase:4 },
+  { model:"carrot", x:-2.7, y:.65, size:1.7, angle:.60, phase:0, speed:.84, spin:1 },
+  { model:"shiitake", x:-.35, y:2.1, size:1.4, angle:.18, phase:1.1, speed:1.04, spin:-1 },
+  { model:"bok-choy", x:2.45, y:1.9, size:1.7, angle:-.65, phase:2.4, speed:.92, spin:1 },
+  { model:"napa-cabbage", x:.35, y:-1.95, size:1.6, angle:-.65, phase:3.5, speed:.76, spin:-1 },
+  { model:"boiled-egg", x:-2.6, y:-1.85, size:1.1, angle:-.30, phase:4.5, speed:1.15, spin:1 },
+  { model:"shiitake", x:2.65, y:-1.95, size:.8, angle:.35, phase:5.8, speed:1.2, spin:-1 },
+  { model:"boiled-egg", x:-2.65, y:2.2, size:.65, angle:.45, phase:6.9, speed:.9, spin:-1 },
+  { model:"carrot", x:2.8, y:-.25, size:1.0, angle:-.9, phase:8.2, speed:1.1, spin:1 },
 ];
+
+// One continuous choreography for both the real meshes and their baked previews.
+function ingredientPose(item: typeof ingredients[number], time:number, aspect:number, pointerX:number, pointerY:number) {
+  const phase=time*.48*item.speed+item.phase;
+  const spread=Math.min(1,Math.max(.45,aspect/1.05));
+  return {
+    x:(item.x+Math.sin(phase)*.48+Math.sin(phase*.57)*.18)*spread+pointerX*.22,
+    y:item.y+Math.cos(phase*.83)*.32+Math.sin(phase*1.31)*.12-pointerY*.14,
+    z:Math.sin(phase*.7)*.55,
+    angle:item.angle+Math.sin(phase*.65)*.33+Math.sin(phase*.38)*.16,
+    tilt:Math.sin(phase*.74)*.27,
+    turn:time*.13*item.speed*item.spin,
+  };
+}
 const uniqueModels = [...new Set(ingredients.map(item=>item.model))];
 
 function disposeModel(model: Object3D) {
@@ -40,16 +57,16 @@ export default function IngredientSculpture() {
     if(!root||!canvas||!posters||!host)return;
     const reduced=matchMedia("(prefers-reduced-motion: reduce)");
     const abort=new AbortController();
-    let disposed=false,visible=false,frame=0,last=0,elapsed=0,lastGpu=0,width=1,height=1;
+    let disposed=false,visible=false,frame=0,last=0,elapsed=0,width=1,height=1;
     let native: { draw:(time:number,x:number,y:number)=>void;resize:()=>void;dispose:()=>void }|undefined;
     const pointer={x:0,y:0,tx:0,ty:0};
     const tiles=Array.from(posters.children) as HTMLElement[];
     const drawPosters=()=>{
       const unit=height/6.4;
       ingredients.forEach((item,index)=>{
-        const tile=tiles[index],sway=reduced.matches?0:Math.sin(elapsed*.24+item.phase);
+        const tile=tiles[index],pose=ingredientPose(item,reduced.matches?0:elapsed,width/height,pointer.x,pointer.y);
         tile.style.width=`${item.size*unit*1.325}px`;
-        tile.style.transform=`translate3d(${item.x*unit+pointer.x*unit*.10}px,${-item.y*unit+sway*unit*.07+pointer.y*unit*.06}px,0) translate(-50%,-50%) rotate(${item.angle+sway*.035}rad)`;
+        tile.style.transform=`translate3d(${pose.x*unit}px,${-pose.y*unit}px,0) translate(-50%,-50%) rotate(${pose.angle}rad)`;
       });
     };
     const resize=()=>{const rect=root.getBoundingClientRect();width=Math.max(1,rect.width);height=Math.max(1,rect.height);drawPosters();native?.resize();};
@@ -60,7 +77,7 @@ export default function IngredientSculpture() {
       const damping=1-Math.exp(-dt*6);
       pointer.x+=(pointer.tx-pointer.x)*damping;pointer.y+=(pointer.ty-pointer.y)*damping;
       drawPosters();
-      if(native&&(now-lastGpu>32||reduced.matches)){native.draw(elapsed,pointer.x,pointer.y);lastGpu=now;}
+      native?.draw(elapsed,pointer.x,pointer.y);
       if(!reduced.matches)frame=requestAnimationFrame(draw);
     };
     const start=()=>{if(!frame&&!disposed&&visible&&!document.hidden)frame=requestAnimationFrame(draw);};
@@ -127,7 +144,7 @@ export default function IngredientSculpture() {
           const aspect=width/height;camera.left=-3.2*aspect;camera.right=3.2*aspect;camera.updateProjectionMatrix();
         };
         const nativeDraw=(time:number,x:number,y:number)=>{
-          groups.forEach((group,index)=>{const item=ingredients[index],sway=Math.sin(time*.24+item.phase);group.position.set(item.x+x*.10,item.y-sway*.07-y*.06,0);group.rotation.set(.28+y*.1,-.46+x*.14+sway*.06,-item.angle-sway*.035);});
+          groups.forEach((group,index)=>{const pose=ingredientPose(ingredients[index],time,width/height,x,y);group.position.set(pose.x,pose.y,pose.z);group.rotation.set(.28+pose.tilt+y*.16,-.46+pose.turn+x*.22,-pose.angle);});
           render.render(scene,camera);
         };
         nativeResize();await render.compileAsync(scene,camera);if(disposed){disposeModel(scene);environment?.dispose();render.dispose();return;}
@@ -147,6 +164,6 @@ export default function IngredientSculpture() {
     <div ref={postersRef} className={styles.posters}>{ingredients.map((item,index)=><div className={styles.ingredient} key={`${item.model}-${index}`}><Image src={`/models/ingredients/${item.model}.webp`} alt="" width={1536} height={1536} unoptimized loading="eager" /></div>)}</div>
     <canvas ref={canvasRef} className={styles.canvas}/>
     <div className={styles.readingSpace}/>
-    <span className={styles.caption}>FIVE INGREDIENTS.<br/>ONE BOWL, MANY POSSIBILITIES.</span>
+    <span className={styles.caption}>MANY INGREDIENTS.<br/>ONE BOWL, MANY POSSIBILITIES.</span>
   </div>;
 }
