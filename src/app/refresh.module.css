@@ -153,6 +153,7 @@
 .videoFeatureHeader { align-items:end; display:flex; gap:2rem; justify-content:space-between; margin:0 var(--page-gutter) 1.5rem; max-width:62rem; }
 .videoFeatureHeader h3 { font-family:"Shippori Mincho","Yu Mincho",serif; font-size:clamp(1.8rem,3vw,3rem); font-weight:400; margin:.45rem 0 0; }
 .videoFeatureHeader > p { font-size:.84rem; line-height:1.8; margin:0; max-width:20rem; }
+.roadJourneyDescription { font-size:clamp(.85rem,1.1vw,1rem); line-height:1.9; margin:1rem 0 0; max-width:37rem; }
 .videoRail { display:grid; gap:clamp(1rem,2vw,1.75rem); grid-auto-columns:min(76vw,42rem); grid-auto-flow:column; overflow-x:auto; overscroll-behavior-inline:contain; padding:0 var(--page-gutter) 1.25rem; scroll-padding-inline:var(--page-gutter); scroll-snap-type:x mandatory; scrollbar-color:var(--red) transparent; scrollbar-width:thin; }
 .videoCard { background:transparent; min-width:0; scroll-snap-align:start; }
 .videoFrame { aspect-ratio:16/9; background:#111; overflow:hidden; position:relative; width:100%; }

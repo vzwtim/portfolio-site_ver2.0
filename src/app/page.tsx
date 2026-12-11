@@ -33,9 +33,9 @@ const topics = [
     ticker: "CULTURE　PLANNING　ETHNOGRAPHY　DIALOGUE　FIELDWORK",
     className: styles.topicAsanoha,
     projects: [
-      { title: "日光市今市U35実践アイデアコンペ", text: "宿場町・今市を舞台に、若手のアイデアと地域の実践をつなぐコンペ。企画・運営に加え、公式Instagramの運用や動画・ポスター制作まで担う。", href: "/works/competition-mentor-support", image: "/images/portfolio/maki-competition-cover.webp", ratio: "1800 / 1013", visual: "COMPETITION / COMMUNITY" },
+      { title: "日光市今市U35実践アイデアコンペ", text: "宿場町・今市を舞台に、若手のアイデアと地域の実践をつなぐコンペ。企画・運営・撮影に携わる。", href: "/works/competition-mentor-support", image: "/images/portfolio/maki-competition-cover.webp", ratio: "1800 / 1013", visual: "COMPETITION / COMMUNITY" },
       { title: "社内文化部企画", text: "地図、ワイン、ビール。好きなものを持ち寄り、部署や立場を越えて話せる場をつくる。", href: "/works/company-culture-club", image: "/images/portfolio/culture-beer-05.jpg", ratio: "1420 / 948", visual: "CULTURE / COMMUNITY" },
-      { title: "組織風土改革プロジェクト", text: "部署の境界を越え、声が届き、行動につながる組織へ。対話の場と仕組みの両方から取り組む。", href: "/works/organizational-culture-reform", image: "/images/portfolio/org-culture-reform-private.webp", ratio: "987 / 642", visual: "ORGANIZATION / DIALOGUE" },
+      { title: "組織風土改革プロジェクト", text: "挑戦・改善・建設的な異論が正当に評価される組織へ。360度評価や行動評価、部署横断の協働を支える仕組みを提案。", href: "/works/organizational-culture-reform", image: "/images/portfolio/org-culture-reform-private.webp", ratio: "987 / 642", visual: "ORGANIZATION / DIALOGUE" },
     ],
   },
   {
