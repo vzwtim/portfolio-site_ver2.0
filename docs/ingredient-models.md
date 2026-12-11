@@ -38,3 +38,9 @@ The public Innerscene shrimp platter was evaluated but is **not used** in the de
 ## Interaction
 
 Ambient movement is limited to about 0.02 scene units (a few pixels) and a slight tilt. There is no continuous full rotation. Hover nudges only the nearest ingredient. Drag uses pointer capture and tracks recent pointer velocity; releasing throws the ingredient with damped inertia, angular momentum and soft viewport rebounds. After settling it slowly returns toward its original position. Links, buttons and the main photograph are excluded from picking. Individual ingredient targets use touch-action:none; the rest of the page retains scrolling. Hidden/off-screen animation pauses. Reduced motion disables ambient animation while retaining deliberate manual interaction. Native 3D meshes and high-resolution fallback previews share exactly the same physics poses.
+
+## Collision paint
+
+Screen-plane capsule proxies follow the ingredient dimensions and rotations. Mass-weighted impulses, contact-point torque and limited friction transfer motion to another ingredient. Physics runs in substeps no longer than 1/120 s to catch fast throws; held items act as kinematic bodies. Motionless overlaps do not cause ambient activity.
+
+A deliberate drag/throw can produce a small ripple and six pigment droplets at an energetic contact. That contact's two ingredient colors expand into soft watercolor washes, scaled by approach speed, and fade over 15 s. Effects are limited to one per pair per 500 ms, a global 90 ms gap, six washes and eight short bursts. Hover alone does not paint the background. CSS compositor animations pause off-screen or when the document is hidden; reduced motion uses a stationary five-second color fade without droplets or expansion. No extra rendering dependency or asset download is required.

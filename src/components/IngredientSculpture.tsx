@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef } from "react";
 import type { Object3D, WebGLRenderer, Material, Texture } from "three";
 import styles from "./IngredientSculpture.module.css";
+import { resolveIngredientCollision, type CollisionShape } from "@/lib/ingredientCollision";
 
 const ingredients = [
   { model:"carrot", x:-2.7, y:.65, size:1.7, angle:.60, phase:0 },
@@ -17,6 +18,17 @@ const ingredients = [
   { model:"pork", x:-3.15, y:-.6, size:1.15, angle:-.4, phase:9.2 },
   { model:"wood-ear", x:1.25, y:2.3, size:.95, angle:.2, phase:10.4 },
 ];
+const physics:Record<string,{shape:CollisionShape;density:number;bounce:number;color:string}>={
+  carrot:{shape:{radius:.17,halfLength:.29,axisAngle:Math.PI/2},density:1.1,bounce:.52,color:"234 151 70"},
+  shiitake:{shape:{radius:.36,halfLength:0},density:.7,bounce:.46,color:"178 140 123"},
+  "bok-choy":{shape:{radius:.27,halfLength:.16,axisAngle:Math.PI/2},density:.65,bounce:.38,color:"118 177 139"},
+  "napa-cabbage":{shape:{radius:.21,halfLength:.24,axisAngle:Math.PI/2},density:.8,bounce:.35,color:"181 196 110"},
+  "boiled-egg":{shape:{radius:.23,halfLength:.16},density:1.25,bounce:.55,color:"234 196 111"},
+  "bamboo-shoot":{shape:{radius:.18,halfLength:.27,axisAngle:Math.PI/2},density:1.1,bounce:.5,color:"222 199 134"},
+  "peeled-shrimp":{shape:{radius:.34,halfLength:0},density:.9,bounce:.4,color:"230 157 146"},
+  pork:{shape:{radius:.2,halfLength:.23},density:1.3,bounce:.36,color:"202 148 148"},
+  "wood-ear":{shape:{radius:.24,halfLength:.15},density:.55,bounce:.38,color:"155 141 166"},
+};
 type IngredientPose={x:number;y:number;z:number;angle:number;tilt:number;turn:number};
 const uniqueModels = [...new Set(ingredients.map(item=>item.model))];
 
@@ -40,16 +52,18 @@ export default function IngredientSculpture() {
   const ref=useRef<HTMLDivElement>(null);
   const canvasRef=useRef<HTMLCanvasElement>(null);
   const postersRef=useRef<HTMLDivElement>(null);
+  const inkRef=useRef<HTMLDivElement>(null);
+  const impactsRef=useRef<HTMLDivElement>(null);
   useEffect(()=>{
-    const root=ref.current,canvas=canvasRef.current,posters=postersRef.current;
+    const root=ref.current,canvas=canvasRef.current,posters=postersRef.current,ink=inkRef.current,impacts=impactsRef.current;
     const host=root?.closest<HTMLElement>("[data-motion-section]");
-    if(!root||!canvas||!posters||!host)return;
+    if(!root||!canvas||!posters||!host||!ink||!impacts)return;
     const reduced=matchMedia("(prefers-reduced-motion: reduce)");
     const abort=new AbortController();
     let disposed=false,visible=false,frame=0,last=0,elapsed=0,width=1,height=1;
     let native: { draw:()=>void;resize:()=>void;dispose:()=>void }|undefined;
     const tiles=Array.from(posters.children) as HTMLElement[];
-    const bodies=ingredients.map(()=>({x:0,y:0,vx:0,vy:0,angle:0,omega:0,hover:0,tiltX:0,tiltY:0,touched:-100}));
+    const bodies=ingredients.map(()=>({x:0,y:0,vx:0,vy:0,angle:0,omega:0,hover:0,tiltX:0,tiltY:0,touched:-100,energizedUntil:0}));
     let hovered=-1;
     let drag: {index:number;id:number;offsetX:number;offsetY:number;lastX:number;lastY:number;lastAt:number;vx:number;vy:number}|undefined;
     let poses:IngredientPose[]=[];
@@ -66,6 +80,64 @@ export default function IngredientSculpture() {
       let closest=-1,distance=1;
       poses.forEach((pose,index)=>{const d=Math.hypot(point.x-pose.x,point.y-pose.y)/(ingredients[index].size*.48);if(d<distance){distance=d;closest=index;}});
       return closest;
+    };
+    const contactCooldown=new Map<string,number>();
+    let lastBloom=-1000,impactCount=0;
+    const emitImpact=(x:number,y:number,speed:number,i:number,j:number,now:number)=>{
+      const key=`${i}-${j}`;
+      if(speed<.75||now-lastBloom<90||now-(contactCooldown.get(key)??-1000)<500)return;
+      contactCooldown.set(key,now);lastBloom=now;impactCount++;root.dataset.impacts=String(impactCount);
+      const strength=clamp((speed-.5)/7,.12,1),unit=height/6.4;
+      const left=width/2+x*unit,top=height/2-y*unit;
+      const decorate=(element:HTMLElement)=>{
+        element.style.left=`${left}px`;element.style.top=`${top}px`;
+        element.style.setProperty("--ink-a",physics[ingredients[i].model].color);
+        element.style.setProperty("--ink-b",physics[ingredients[j].model].color);
+        element.addEventListener("animationend",event=>{if(event.target===element)element.remove();});
+      };
+      const bloom=document.createElement("div");bloom.className=styles.inkBloom;decorate(bloom);
+      const diameter=Math.min(1440,Math.max(340,Math.max(width,height)*(.4+strength*.85)));
+      bloom.style.width=`${diameter}px`;bloom.style.height=`${diameter*.88}px`;
+      bloom.style.setProperty("--ink-opacity",String(.55+strength*.32));
+      bloom.style.setProperty("--ink-rotation",`${impactCount*137.5%360}deg`);
+      ink.append(bloom);while(ink.children.length>6)ink.firstElementChild?.remove();
+      if(reduced.matches)return;
+      const burst=document.createElement("div");burst.className=styles.impactBurst;decorate(burst);
+      const ring=document.createElement("i");burst.append(ring);
+      for(let k=0;k<6;k++){
+        const drop=document.createElement("span"),angle=k*Math.PI/3+impactCount*.4,distance=14+strength*42;
+        drop.style.setProperty("--drop-x",`${Math.cos(angle)*distance}px`);
+        drop.style.setProperty("--drop-y",`${Math.sin(angle)*distance}px`);
+        drop.style.setProperty("--drop-size",`${3+strength*4+(k%2)*2}px`);burst.append(drop);
+      }
+      impacts.append(burst);while(impacts.children.length>8)impacts.firstElementChild?.remove();
+    };
+    const solveContacts=(now:number)=>{
+      const simulated=bodies.map((body,index)=>{
+        const item=ingredients[index],base=anchor(index),material=physics[item.model],shape=material.shape;
+        const mass=item.size*item.size*material.density,held=drag?.index===index;
+        const inertia=mass*item.size*item.size*(shape.radius*shape.radius*.5+shape.halfLength*shape.halfLength/3);
+        return {x:base.x+body.x,y:base.y+body.y,vx:held?drag!.vx:body.vx,vy:held?drag!.vy:body.vy,angle:-item.angle-body.angle,omega:-body.omega,inverseMass:held?0:1/mass,inverseInertia:held?0:1/inertia};
+      });
+      for(let i=0;i<simulated.length;i++)for(let j=i+1;j<simulated.length;j++){
+        const a=simulated[i],b=simulated[j],held=drag?.index===i||drag?.index===j;
+        if(!held&&Math.hypot(a.vx,a.vy)+Math.hypot(b.vx,b.vy)<.1)continue;
+        const ai=ingredients[i],bi=ingredients[j],am=physics[ai.model],bm=physics[bi.model];
+        const shapeA={...am.shape,radius:am.shape.radius*ai.size,halfLength:am.shape.halfLength*ai.size};
+        const shapeB={...bm.shape,radius:bm.shape.radius*bi.size,halfLength:bm.shape.halfLength*bi.size};
+        const impact=resolveIngredientCollision(a,b,shapeA,shapeB,Math.min(am.bounce,bm.bounce));
+        if(!impact)continue;
+        bodies[i].touched=now;bodies[j].touched=now;
+        if(held||bodies[i].energizedUntil>now||bodies[j].energizedUntil>now){
+          if(impact.speed>.3){bodies[i].energizedUntil=now+1800;bodies[j].energizedUntil=now+1800;}
+          emitImpact(impact.x,impact.y,impact.speed,i,j,now);
+        }
+      }
+      simulated.forEach((state,index)=>{
+        if(drag?.index===index)return;
+        const body=bodies[index],base=anchor(index);
+        body.x=state.x-base.x;body.y=state.y-base.y;body.vx=state.vx;body.vy=state.vy;body.omega=clamp(-state.omega,-3.5,3.5);
+      });
     };
     const updatePoses=()=>{
       poses=ingredients.map((item,index)=>{
@@ -106,8 +178,11 @@ export default function IngredientSculpture() {
       frame=0;if(disposed||!visible||document.hidden){last=0;return;}
       const dt=last?Math.min((now-last)/1000,.04):0;last=now;
       if(!reduced.matches)elapsed+=dt;
-      integrate(dt,now);updatePoses();paint();
-      const active=drag||bodies.some(body=>Math.abs(body.vx)+Math.abs(body.vy)+body.hover>.005);
+      // Substeps prevent fast throws from passing through a thin ingredient.
+      const steps=Math.max(1,Math.ceil(dt*120));
+      for(let step=0;step<steps;step++){integrate(dt/steps,now);solveContacts(now);}
+      updatePoses();paint();
+      const active=drag||ink.children.length>0||bodies.some(body=>Math.abs(body.vx)+Math.abs(body.vy)+body.hover>.005);
       if(!reduced.matches||active)frame=requestAnimationFrame(draw);
     };
     const start=()=>{if(!frame&&!disposed&&visible&&!document.hidden)frame=requestAnimationFrame(draw);};
@@ -139,13 +214,14 @@ export default function IngredientSculpture() {
       const body=bodies[drag.index],fresh=performance.now()-drag.lastAt<110;
       body.vx=event.type==="pointerup"&&fresh?drag.vx:0;body.vy=event.type==="pointerup"&&fresh?drag.vy:0;
       body.omega=clamp(-body.vx*.10+body.vy*.07,-1.4,1.4);body.touched=performance.now();
+      if(Math.hypot(body.vx,body.vy)>.6)body.energizedUntil=performance.now()+3000;
       if(host.hasPointerCapture(drag.id))host.releasePointerCapture(drag.id);
       drag=undefined;delete root.dataset.dragging;host.style.cursor=hovered>=0?"grab":originalCursor;start();
     };
     const leave=()=>{if(!drag){hovered=-1;host.style.cursor=originalCursor;}};
-    const visibility=()=>{if(document.hidden){pause();if(drag){bodies[drag.index].vx=0;bodies[drag.index].vy=0;drag=undefined;delete root.dataset.dragging;}hovered=-1;host.style.cursor=originalCursor;}else start();};
+    const visibility=()=>{root.dataset.paused=String(document.hidden||!visible);if(document.hidden){pause();if(drag){bodies[drag.index].vx=0;bodies[drag.index].vy=0;drag=undefined;delete root.dataset.dragging;}hovered=-1;host.style.cursor=originalCursor;}else start();};
     const onMotion=()=>{leave();start();};
-    const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(visible)start();else pause();});observer.observe(root);
+    const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;root.dataset.paused=String(!visible||document.hidden);if(visible)start();else pause();});observer.observe(root);
     const sizing=new ResizeObserver(resize);sizing.observe(root);
     host.addEventListener("pointermove",move);host.addEventListener("pointerleave",leave);
     host.addEventListener("pointerdown",down,{capture:true});host.addEventListener("pointerup",release);host.addEventListener("pointercancel",release);host.addEventListener("lostpointercapture",release);
@@ -217,12 +293,14 @@ export default function IngredientSculpture() {
     };
     const contextLost=(event:Event)=>{event.preventDefault();root.dataset.renderer="poster";native?.dispose();native=undefined;};
     canvas.addEventListener("webglcontextlost",contextLost);void initialize();
-    return()=>{disposed=true;abort.abort();pause();observer.disconnect();sizing.disconnect();native?.dispose();host.removeEventListener("pointermove",move);host.removeEventListener("pointerleave",leave);host.removeEventListener("pointerdown",down,true);host.removeEventListener("pointerup",release);host.removeEventListener("pointercancel",release);host.removeEventListener("lostpointercapture",release);host.style.cursor=originalCursor;document.removeEventListener("visibilitychange",visibility);reduced.removeEventListener("change",onMotion);canvas.removeEventListener("webglcontextlost",contextLost);};
+    return()=>{disposed=true;abort.abort();pause();ink.replaceChildren();impacts.replaceChildren();observer.disconnect();sizing.disconnect();native?.dispose();host.removeEventListener("pointermove",move);host.removeEventListener("pointerleave",leave);host.removeEventListener("pointerdown",down,true);host.removeEventListener("pointerup",release);host.removeEventListener("pointercancel",release);host.removeEventListener("lostpointercapture",release);host.style.cursor=originalCursor;document.removeEventListener("visibilitychange",visibility);reduced.removeEventListener("change",onMotion);canvas.removeEventListener("webglcontextlost",contextLost);};
   },[]);
 
   return <div ref={ref} className={styles.scene} aria-hidden="true">
+    <div ref={inkRef} className={styles.inkLayer}/>
     <div ref={postersRef} className={styles.posters}>{ingredients.map((item,index)=><div className={styles.ingredient} data-ingredient={item.model} key={`${item.model}-${index}`}><Image src={`/models/ingredients/${item.model}.webp`} alt="" width={1536} height={1536} unoptimized loading="eager" /></div>)}</div>
     <canvas ref={canvasRef} className={styles.canvas}/>
+    <div ref={impactsRef} className={styles.impactLayer}/>
     <div className={styles.readingSpace}/>
     <span className={styles.caption}>MANY INGREDIENTS.<br/>ONE BOWL, MANY POSSIBILITIES.</span>
   </div>;
