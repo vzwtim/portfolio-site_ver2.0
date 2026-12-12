@@ -39,6 +39,7 @@ export const metadata: Metadata = {
     follow: true,
     googleBot: { index: true, follow: true, "max-image-preview": "large" },
   },
+  verification: { google: "ne2GUStjckRVu78IEYrlkiKm8oRMX3fKxq3nw6ikKB4" },
   icons: { icon: "/favicon.svg" },
   openGraph: {
     type: "website",
