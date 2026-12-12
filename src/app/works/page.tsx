@@ -1,5 +1,13 @@
 
 import React from 'react';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: '作品・プロジェクト一覧',
+  description:
+    '馬場雄大の作品とプロジェクト一覧。不動産開発、建築研究、東京時間マップ、今市U35実践アイデアコンペ、鉄道LEDマップ基板など。',
+  alternates: { canonical: '/works' },
+};
 import Link from 'next/link';
 import WorkCard from '@/components/WorkCard';
 import worksData from '../../data/works.json';

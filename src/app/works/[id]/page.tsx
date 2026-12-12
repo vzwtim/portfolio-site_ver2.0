@@ -25,9 +25,25 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!work) {
     return { title: 'Work not found' };
   }
+  const description = (work.description ?? '').replace(/\s+/g, ' ').slice(0, 160);
+  const image = work.images?.[0];
   return {
     title: work.title,
-    description: work.description,
+    description,
+    alternates: { canonical: `/works/${work.id}` },
+    openGraph: {
+      title: `${work.title} | ぼくは五目飯（馬場雄大）`,
+      description,
+      url: `/works/${work.id}`,
+      type: 'article',
+      ...(image ? { images: [{ url: image, alt: work.title }] } : {}),
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${work.title} | ぼくは五目飯（馬場雄大）`,
+      description,
+      ...(image ? { images: [image] } : {}),
+    },
   };
 }
 

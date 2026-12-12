@@ -1,3 +1,11 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "連絡先",
+  description: "馬場雄大への連絡先とSNSリンク。",
+  alternates: { canonical: "/contact" },
+};
+
 export default function Contact() {
   return (
     <main className="bg-[#ffffff] text-[#232024] py-20 px-8 md:px-16 lg:px-32 min-h-screen">

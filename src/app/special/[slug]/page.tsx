@@ -4,7 +4,7 @@ type PageProps = { params: { slug: string } };
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const title = decodeURIComponent(params.slug);
-  return { title: `Special | ${title}`, description: `Special page for "${title}"` };
+  return { title: `Special | ${title}`, description: `Special page for "${title}"`, robots: { index: false, follow: false } };
 }
 
 export default function SpecialPage({ params }: PageProps) {
