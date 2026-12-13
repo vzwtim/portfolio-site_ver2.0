@@ -1,0 +1,35 @@
+:root{font-family:system-ui,sans-serif;color:#172622;background:#eef2ee;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0}
+main{max-width:650px;margin:auto;padding:36px 19px 54px}
+header{margin-bottom:25px}
+a{color:#256254;text-decoration:none;font-weight:650}
+h1{margin:18px 0 5px;font-size:clamp(38px,9vw,60px);letter-spacing:-.065em;line-height:1}
+p{line-height:1.6;margin:8px 0}
+section{margin-block:12px;padding:17px;border:1px solid #d2dfd7;border-radius:18px;background:#f9fbf8}
+.route{background:#182823;border-color:#182823;color:#edf4ef}
+.caption,.axis,.row,.actions{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.caption span,.axis{color:#b6ccc1;font-size:.76rem}
+.axis{margin-bottom:10px}
+.stations{position:relative;display:grid;grid-template-columns:repeat(13,minmax(0,1fr));margin-top:9px}
+.stations::before{content:"";position:absolute;left:4%;right:4%;top:50%;height:1px;background:#59746a}
+.stations button{padding:0;min-height:44px;min-width:0;display:grid;place-items:center;position:relative;background:transparent;border:0}
+.stations button::after{content:"";width:8px;height:8px;background:#6e827a;border-radius:50%}
+.stations button[aria-pressed=true]::after{outline:1px solid #fff;outline-offset:4px}
+.stations button.lit::after{background:var(--lamp,#79d4a8);box-shadow:0 0 10px var(--lamp,#79d4a8)}
+button,select{font:inherit;color:inherit;border:1px solid #bdcec4;border-radius:10px;min-height:44px;padding:8px 11px;background:#fff}
+button{font-weight:650;cursor:pointer}
+button:disabled{opacity:.42;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #409377;outline-offset:2px}
+#connect,#apply{width:100%;background:#215d4c;color:white;border:0}
+.subtle{background:transparent;color:#d8e7df;border-color:#5b746a}
+.row{padding:7px 0}
+.row label{font-weight:600}
+.row select,.row input{max-width:52%}
+input{accent-color:#26705c;width:45%;min-height:44px}
+output{font-size:.8em;color:#3d695c}
+#apply,.actions{margin-top:9px}
+.actions button{flex:1}
+.how{color:#4e655a;font-size:.86rem}
+
+.preview-label{display:block;color:#b6ccc1;font-size:.7rem;text-align:right}
