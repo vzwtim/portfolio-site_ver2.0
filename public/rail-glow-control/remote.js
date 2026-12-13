@@ -6,28 +6,44 @@ const readId = "be050d02-4682-4e38-b11a-d913c0599272";
 const labels = ["経堂","豪徳寺","梅ヶ丘","世田谷代田","下北沢","東北沢","代々木上原","代々木公園","明治神宮前","表参道","乃木坂","赤坂","国会議事堂前"];
 const periods = [2600,3900,5200];
 let selected=0, sequence=0, device, write, read, demo=false, busy=false;
-const stationButtons = labels.map((label,index)=>{
-  const button=document.createElement("button");
-  button.type="button";
-  button.title=label;
-  button.setAttribute("aria-label",label);
-  button.onclick=()=>choose(selected===index+1?0:index+1);
-  get("stations").append(button);
-  return button;
+const stationDots = labels.map((label,index)=>{
+  const dot=document.createElement("span");
+  dot.className="station";
+  get("stations").append(dot);
+  const option=document.createElement("option");
+  option.value=String(index+1);
+  option.textContent=label;
+  get("station-picker").append(option);
+  return dot;
 });
+let savedSettings="";
+function currentSettings(){
+  return [get("mode").value,selected,get("brightness").value,get("speed").value].join(",");
+}
+function updateSaveNote(){
+  get("save-note").textContent=!write?"未接続でもプレビューできます。":
+    currentSettings()===savedSettings?"基板に保存済み":"保存すると基板に反映されます。";
+}
 function choose(value){
   selected=value;
+  get("station-picker").value=String(value);
   get("station-label").textContent=labels[value-1]||"全駅";
-  stationButtons.forEach((b,i)=>b.setAttribute("aria-pressed",String(i+1===value)));
+  stationDots.forEach((dot,i)=>dot.dataset.selected=String(i+1===value));
+  updateSaveNote();
 }
 choose(0);
-get("all").onclick=()=>choose(0);
+get("station-picker").onchange=event=>choose(+event.target.value);
 function brightnessLabel(){ get("brightness-value").textContent=get("brightness").value+"%"; }
-get("brightness").oninput=brightnessLabel;
+get("brightness").oninput=()=>{brightnessLabel();updateSaveNote();};
+get("mode").onchange=updateSaveNote;
+get("speed").onchange=updateSaveNote;
 function status(message){get("status").textContent=message;}
 function active(connected){
   for(const id of ["apply","clock","demo"]) get(id).disabled=!connected||busy;
+  get("connection").textContent=connected?"接続中":busy?"接続処理中":"未接続";
+  get("connection").dataset.connected=String(connected);
   get("connect").disabled=busy;
+  updateSaveNote();
   get("connect").textContent=connected?"接続を解除":"Bluetoothで接続";
 }
 function disconnected(){write=undefined;read=undefined;active(false);status("接続が切れました。プレビュー表示中");}
@@ -54,6 +70,7 @@ get("connect").onclick=async()=>{
     get("brightness").value=state.getUint8(5);
     brightnessLabel();
     get("speed").value=state.getUint8(6);
+    savedSettings=currentSettings();
     updateDemo(Boolean(state.getUint8(8)));
     status(state.getUint8(9)?"接続しました":"SW2を3秒押して操作を再開してください。");
   }catch(error){
@@ -79,6 +96,7 @@ async function send(packet){
       if(result!==1) throw Error("設定を確認してください。");
       updateDemo(Boolean(state.getUint8(8)));
       get("mode").value=state.getUint8(3);
+      if(packet[0]===1) savedSettings=[...packet.slice(2,6)].join(",");
       status(packet[0]===2?"スマホの時刻をRTCに保存しました":packet[0]===3?(demo?"デモ運転中":"時刻表運転に戻りました"):"設定を基板に保存しました");
       return;
     }
@@ -93,19 +111,20 @@ get("clock").onclick=()=>{
   send(packet);
 };
 get("demo").onclick=()=>send(Uint8Array.of(3,0,demo?0:1,0,0,0,0,0));
+const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
 function preview(t){
   const mode=+get("mode").value;
   const travel=Math.floor(t/1400);
   const east=mode===0 || (mode>=2 && Math.floor(t/15600)%2===0);
   const stop=east?travel%12:12-travel%12;
   const phase=t%periods[+get("speed").value];
-  const light=mode===3?stop:phase<420?stop:phase>=520&&phase<1360?stop+(east?1:-1):-1;
-  stationButtons.forEach((b,i)=>{
+  const light=mode===3 || reducedMotion.matches?stop:phase<420?stop:phase>=520&&phase<1360?stop+(east?1:-1):-1;
+  stationDots.forEach((b,i)=>{
     const lit=i===light && (!selected || selected===i+1) && mode!==4;
     b.classList.toggle("lit",lit);
     b.style.setProperty("--lamp",i>6?"#71dfa4":"#85d9ff");
     b.style.opacity=lit?String(+get("brightness").value/120):"1";
   });
-  requestAnimationFrame(preview);
+  setTimeout(()=>requestAnimationFrame(preview),80);
 }
 requestAnimationFrame(preview);
