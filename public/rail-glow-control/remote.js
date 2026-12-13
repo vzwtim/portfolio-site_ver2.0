@@ -5,7 +5,7 @@ const writeId = "be050d01-4682-4e38-b11a-d913c0599272";
 const readId = "be050d02-4682-4e38-b11a-d913c0599272";
 const labels = ["経堂","豪徳寺","梅ヶ丘","世田谷代田","下北沢","東北沢","代々木上原","代々木公園","明治神宮前","表参道","乃木坂","赤坂","国会議事堂前"];
 const periods = [2600,3900,5200];
-let selected=0, sequence=0, device, write, read, demo=false, busy=false;
+let selected=0, sequence=0, device, write, read, busy=false;
 const stationDots = labels.map((label,index)=>{
   const dot=document.createElement("span");
   dot.className="station";
@@ -39,7 +39,7 @@ get("mode").onchange=updateSaveNote;
 get("speed").onchange=updateSaveNote;
 function status(message){get("status").textContent=message;}
 function active(connected){
-  for(const id of ["apply","clock","demo"]) get(id).disabled=!connected||busy;
+  for(const id of ["apply","clock"]) get(id).disabled=!connected||busy;
   get("connection").textContent=connected?"接続中":busy?"接続処理中":"未接続";
   get("connection").dataset.connected=String(connected);
   get("connect").disabled=busy;
@@ -47,10 +47,6 @@ function active(connected){
   get("connect").textContent=connected?"接続を解除":"Bluetoothで接続";
 }
 function disconnected(){write=undefined;read=undefined;active(false);status("接続が切れました。プレビュー表示中");}
-function updateDemo(value){
-  demo=value;
-  get("demo").textContent=demo?"デモを終了":"デモを開始";
-}
 get("connect").onclick=async()=>{
   if(write){device.gatt.disconnect();return;}
   if(!navigator.bluetooth){status("Bluetoothが使えるAndroidのChromeで、HTTPSのページを直接開いてください。");return;}
@@ -71,11 +67,10 @@ get("connect").onclick=async()=>{
     brightnessLabel();
     get("speed").value=state.getUint8(6);
     savedSettings=currentSettings();
-    updateDemo(Boolean(state.getUint8(8)));
-    status(state.getUint8(9)?"接続しました":"SW2を3秒押して操作を再開してください。");
+    status(state.getUint8(9)?"接続しました":"SW2を1秒押して操作を再開してください。");
   }catch(error){
     device?.gatt?.disconnect();write=undefined;read=undefined;
-    status(error.name==="NotFoundError"?"基板が見つかりません。SW2を3秒押してから接続してください。":error.message);
+    status(error.name==="NotFoundError"?"基板が見つかりません。SW2を1秒押してから接続してください。":error.message);
   }finally{busy=false;active(Boolean(write));}
 };
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -91,13 +86,12 @@ async function send(packet){
       const state=await read.readValue();
       if(state.getUint8(1)!==sequence) continue;
       const result=state.getUint8(2);
-      if(result===2){status("操作時間が終了しました。SW2を3秒押して再開してください。");return;}
+      if(result===2){status("操作時間が終了しました。SW2を1秒押して再開してください。");return;}
       if(result===3){status(packet[0]===2?"時刻を反映しましたが、RTCへの保存は確認できません。":"設定を反映しましたが、基板への保存に失敗しました。");return;}
       if(result!==1) throw Error("設定を確認してください。");
-      updateDemo(Boolean(state.getUint8(8)));
-      get("mode").value=state.getUint8(3);
+        get("mode").value=state.getUint8(3);
       if(packet[0]===1) savedSettings=[...packet.slice(2,6)].join(",");
-      status(packet[0]===2?"スマホの時刻をRTCに保存しました":packet[0]===3?(demo?"デモ運転中":"時刻表運転に戻りました"):"設定を基板に保存しました");
+      status(packet[0]===2?"スマホの時刻をRTCに保存しました":"設定を基板に保存しました");
       return;
     }
     throw Error("基板から応答がありません。");
@@ -110,7 +104,6 @@ get("clock").onclick=()=>{
   new DataView(packet.buffer).setUint32(2,Math.floor(Date.now()/1000),true);
   send(packet);
 };
-get("demo").onclick=()=>send(Uint8Array.of(3,0,demo?0:1,0,0,0,0,0));
 const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
 function preview(t){
   const mode=+get("mode").value;
