@@ -51,13 +51,13 @@ const TimelineItem = ({ item, isLast }: { item: typeof journeyData[0], isLast: b
         {item.image && (
             <motion.div
               data-hover-image
-              className="w-full h-40 md:h-full relative flex-shrink-0 portfolioMedia"
+              className="w-full h-40 md:h-full relative flex-shrink-0 overflow-hidden rounded-lg"
               initial={{ opacity: 0, scale: 0.9 }}
               whileInView={{ opacity: 1, scale: 1 }}
               viewport={{ once: true, amount: 0.5 }}
               transition={{ duration: 0.5, delay: 0.2 }}
             >
-                <Image src={item.image} alt={item.event_jp} fill style={{objectFit: 'cover'}}  />
+                <Image src={item.image} alt={item.event_jp} fill style={{objectFit: 'cover'}} className="rounded-lg shadow-md" />
             </motion.div>
         )}
     </div>
@@ -83,7 +83,7 @@ export default function About() {
               transition={{ duration: 0.8, delay: 0.2 }}
             >
               <div className="w-full max-w-xs md:max-w-sm relative mx-auto mb-8">
-                <Image src="/images/babayudai_logo.svg" alt="YUDAI Logo" width={500} height={173} className="object-contain" quality={90} priority />
+                <Image src="/images/babayudai_logo.svg" alt="YUDAI Logo" width={500} height={500} className="object-contain" quality={90} priority />
               </div>
               <div className="max-w-3xl mx-auto">
                 <div className={`text-base md:text-lg text-gray-100 mb-4 ${styles.introJapanese}`}>

@@ -43,9 +43,9 @@ export default function Header({ textColor }: HeaderProps) {
             <Image
               src="/images/babayudai_logo.svg"
               alt="babayudai logo"
-              width={336}
-              height={116}
-              className="w-auto h-9 md:h-10"
+              width={280} // ロゴのサイズを調整
+              height={80}
+              className="w-auto h-16 md:h-20"
             />
           </div>
         </Link>
