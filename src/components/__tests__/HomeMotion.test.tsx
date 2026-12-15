@@ -1,5 +1,6 @@
 import { act, render } from "@testing-library/react";
 import HomeMotion from "../HomeMotion";
+jest.mock("@/lib/homeIntro", () => ({ useHomeIntroReady: () => true }));
 
 
 it("keeps photographs and chapter entrances static while scrolling, and clears activity with reduced motion", () => {

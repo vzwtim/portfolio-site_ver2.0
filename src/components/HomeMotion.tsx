@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
+import { useHomeIntroReady } from "@/lib/homeIntro";
 
 export default function HomeMotion() {
+  const introReady=useHomeIntroReady();
   useEffect(() => {
+    if(!introReady)return;
     const page = document.querySelector<HTMLElement>("[data-home-motion]");
     if (!page) return;
     // Snap the responsive distribution to the exact background lattice, once per resize.
@@ -73,6 +76,6 @@ export default function HomeMotion() {
     };
     setup(); reduced.addEventListener("change", setup); fine.addEventListener("change", setup);
     return () => { dispose(); layoutObserver?.disconnect(); reduced.removeEventListener("change", setup); fine.removeEventListener("change", setup); };
-  }, []);
+  }, [introReady]);
   return null;
 }

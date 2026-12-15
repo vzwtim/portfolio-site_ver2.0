@@ -2,46 +2,55 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
 import LogoDrawing from "./LogoDrawing";
+import { completeHomeIntro } from "@/lib/homeIntro";
 
 let introduced = false;
 const INTRO_KEY = "portfolio-home-intro-v2";
 
-/** Introduce the first home visit in this tab; work pages never show a loader. */
+/** One logo intro per tab. CSS owns the fade; decorations start after it ends. */
 export default function LoadingScreen() {
   const pathname = usePathname();
-  const [visible, setVisible] = useState(false);
+  const [phase, setPhase] = useState<"off" | "drawing" | "leaving">("off");
   const enteredOnHome = useRef(pathname === "/");
   const startedHere = useRef(false);
+  const finishNow = useRef(() => {});
 
   useEffect(() => {
-    if (!enteredOnHome.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    if (introduced && !startedHere.current) return;
+    const skip = () => { setPhase("off");completeHomeIntro(); };
+    if (!enteredOnHome.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { skip();return; }
+    if (introduced && !startedHere.current) { skip();return; }
     try {
-      if (sessionStorage.getItem(INTRO_KEY) && !startedHere.current) return;
+      if (sessionStorage.getItem(INTRO_KEY) && !startedHere.current) { skip();return; }
       sessionStorage.setItem(INTRO_KEY, "seen");
-    } catch { /* The in-memory flag also works when browser storage is disabled. */ }
-    introduced = true;
-    startedHere.current = true;
-    setVisible(true);
-
+    } catch { /* The in-memory flag also works with browser storage disabled. */ }
+    introduced = true;startedHere.current = true;setPhase("drawing");
     const started = performance.now();
-    let finishTimer: ReturnType<typeof setTimeout>;
-    const finish = () => {
-      clearTimeout(finishTimer);
-      finishTimer = setTimeout(() => setVisible(false), Math.max(0, 2700 - (performance.now() - started)));
+    let disposed = false, leaving = false;
+    let finishTimer: ReturnType<typeof setTimeout> | undefined;
+    let exitTimer: ReturnType<typeof setTimeout> | undefined;
+    let limit: ReturnType<typeof setTimeout> | undefined;
+    const clear = () => { clearTimeout(finishTimer);clearTimeout(exitTimer);clearTimeout(limit);window.removeEventListener("load", loaded); };
+    const finish = () => { if (disposed) return;clear();setPhase("off");completeHomeIntro(); };
+    const exit = () => {
+      if (disposed || leaving) return;
+      leaving = true;clearTimeout(finishTimer);clearTimeout(limit);
+      setPhase("leaving");exitTimer = setTimeout(finish, 500);
     };
-    if (document.readyState === "complete") finish();
-    else window.addEventListener("load", finish, { once: true });
-    const limit = setTimeout(() => setVisible(false), 4200);
-    return () => { clearTimeout(limit); clearTimeout(finishTimer); window.removeEventListener("load", finish); };
+    const loaded = () => {
+      if (disposed || leaving) return;
+      clearTimeout(finishTimer);
+      finishTimer = setTimeout(exit, Math.max(0, 2700 - (performance.now() - started)));
+    };
+    finishNow.current = finish;
+    if (document.readyState === "complete") loaded();
+    else window.addEventListener("load", loaded, { once: true });
+    limit = setTimeout(exit, 4200);
+    return () => { disposed = true;clear(); };
   }, []);
 
-  if (pathname !== "/") return null;
-  return <AnimatePresence>{visible && <motion.div
-    className="logoLoading" data-logo-loading aria-hidden="true"
-    initial={{ opacity: 1 }} exit={{ opacity: 0, y: -12 }}
-    transition={{ duration: .8, ease: [.22, 1, .36, 1] }}
-  ><LogoDrawing /></motion.div>}</AnimatePresence>;
+  useEffect(() => { if (pathname !== "/") { finishNow.current();completeHomeIntro(); } }, [pathname]);
+
+  if (pathname !== "/" || phase === "off") return null;
+  return <div className="logoLoading" data-logo-loading data-leaving={phase === "leaving"} aria-hidden="true"><LogoDrawing /></div>;
 }

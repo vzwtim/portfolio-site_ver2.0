@@ -1,9 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Object3D, WebGLRenderer, Material, Texture } from "three";
 import styles from "./IngredientSculpture.module.css";
+import { deferDecoration, useHomeIntroReady } from "@/lib/homeIntro";
 import { resolveIngredientCollision, type CollisionShape } from "@/lib/ingredientCollision";
 
 const ingredients = [
@@ -49,6 +50,9 @@ function disposeModel(model: Object3D) {
 }
 
 export default function IngredientSculpture() {
+  const introReady=useHomeIntroReady();
+  const [enabled,setEnabled]=useState(false);
+  useEffect(()=>{if(introReady)return deferDecoration(()=>setEnabled(true));},[introReady]);
   const ref=useRef<HTMLDivElement>(null);
   const canvasRef=useRef<HTMLCanvasElement>(null);
   const postersRef=useRef<HTMLDivElement>(null);
@@ -56,6 +60,7 @@ export default function IngredientSculpture() {
   const pigmentRef=useRef<HTMLCanvasElement>(null);
   const impactsRef=useRef<HTMLDivElement>(null);
   useEffect(()=>{
+    if(!enabled)return;
     const root=ref.current,canvas=canvasRef.current,posters=postersRef.current,ink=inkRef.current,impacts=impactsRef.current,pigment=pigmentRef.current;
     const host=root?.closest<HTMLElement>("[data-motion-section]");
     if(!root||!canvas||!posters||!host||!ink||!impacts||!pigment)return;
@@ -289,11 +294,23 @@ export default function IngredientSculpture() {
         const key=new THREE.DirectionalLight(0xfff2dc,3.2);key.position.set(-3,4,5);scene.add(key);
         const fill=new THREE.DirectionalLight(0xe9f1ff,1.2);fill.position.set(4,1,3);scene.add(fill);
         const loader=new GLTFLoader();
-        const models=await Promise.all(uniqueModels.map(async name=>{
+        const buffers=await Promise.all(uniqueModels.map(async name=>{
           const response=await fetch(`/models/ingredients/${name}.glb`,{signal:abort.signal});if(!response.ok)throw Error("Ingredient model unavailable");
-          const model=await loader.parseAsync(await response.arrayBuffer(),"");
-          return [name,model.scene] as const;
+          return {name,data:await response.arrayBuffer()};
         }));
+        const models:Array<readonly [string,Object3D]>=[];
+        try {
+          for(const {name,data} of buffers){
+            // Decode one model at a time, yielding between models for page input/paint.
+            await new Promise<void>(resolve=>{
+              const cancel=deferDecoration(()=>{abort.signal.removeEventListener("abort",stop);resolve();});
+              const stop=()=>{cancel();resolve();};
+              if(abort.signal.aborted)stop();else abort.signal.addEventListener("abort",stop,{once:true});
+            });
+            if(disposed||abort.signal.aborted)throw new DOMException("Aborted","AbortError");
+            const model=await loader.parseAsync(data,"");models.push([name,model.scene]);
+          }
+        } catch(error){models.forEach(([,model])=>disposeModel(model));throw error;}
         if(disposed){models.forEach(([,model])=>disposeModel(model));renderer.dispose();environment.dispose();return;}
         const templates=new Map(models),groups:import("three").Group[]=[];
         ingredients.forEach(item=>{
@@ -333,11 +350,11 @@ export default function IngredientSculpture() {
     const contextLost=(event:Event)=>{event.preventDefault();root.dataset.renderer="poster";native?.dispose();native=undefined;};
     canvas.addEventListener("webglcontextlost",contextLost);void initialize();
     return()=>{disposed=true;abort.abort();pause();liveBlooms.clear();impacts.replaceChildren();observer.disconnect();sizing.disconnect();native?.dispose();host.removeEventListener("pointermove",move);host.removeEventListener("pointerleave",leave);host.removeEventListener("pointerdown",down,true);host.removeEventListener("pointerup",release);host.removeEventListener("pointercancel",release);host.removeEventListener("lostpointercapture",release);host.style.cursor=originalCursor;document.removeEventListener("visibilitychange",visibility);reduced.removeEventListener("change",onMotion);canvas.removeEventListener("webglcontextlost",contextLost);};
-  },[]);
+  },[enabled]);
 
   return <div ref={ref} className={styles.scene} aria-hidden="true">
     <div ref={inkRef} className={styles.inkLayer}><canvas ref={pigmentRef} className={styles.pigment}/></div>
-    <div ref={postersRef} className={styles.posters}>{ingredients.map((item,index)=><div className={styles.ingredient} data-ingredient={item.model} key={`${item.model}-${index}`}><Image src={`/models/ingredients/${item.model}.webp`} alt="" width={1536} height={1536} unoptimized loading="eager" /></div>)}</div>
+    <div ref={postersRef} className={styles.posters}>{enabled&&ingredients.map((item,index)=><div className={styles.ingredient} data-ingredient={item.model} key={`${item.model}-${index}`}><Image src={`/models/ingredients/${item.model}.webp`} alt="" width={1536} height={1536} unoptimized loading="eager" /></div>)}</div>
     <canvas ref={canvasRef} className={styles.canvas}/>
     <div ref={impactsRef} className={styles.impactLayer}/>
     <div className={styles.readingSpace}/>
