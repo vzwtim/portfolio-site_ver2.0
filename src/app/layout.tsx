@@ -40,7 +40,14 @@ export const metadata: Metadata = {
     googleBot: { index: true, follow: true, "max-image-preview": "large" },
   },
   verification: { google: "ne2GUStjckRVu78IEYrlkiKm8oRMX3fKxq3nw6ikKB4" },
-  icons: { icon: "/favicon.svg" },
+  applicationName: "ぼくは五目飯",
+  icons: {
+    icon: [
+      { url: "/icon", type: "image/png", sizes: "512x512" },
+      { url: "/favicon.svg", type: "image/svg+xml" },
+    ],
+    apple: [{ url: "/apple-icon", type: "image/png", sizes: "180x180" }],
+  },
   openGraph: {
     type: "website",
     locale: "ja_JP",
