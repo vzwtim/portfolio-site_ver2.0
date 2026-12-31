@@ -8,8 +8,10 @@ const nextConfig = {
     ];
   },
   images: {
-    // Vercel無料枠のImage Optimization上限到達で未キャッシュ変換が402になるため、元画像をそのまま配信する
-    unoptimized: true,
+    // Vercel無料枠のImage Optimization上限到達で /_next/image が402になるため、
+    // 事前生成済みバリアント（public/optimized）を静的配信するカスタムloaderを使う
+    loader: 'custom',
+    loaderFile: './src/lib/imageLoader.js',
     qualities: [70, 75, 80, 90],
     formats: ['image/avif', 'image/webp'],
     remotePatterns: [
