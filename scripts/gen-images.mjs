@@ -48,12 +48,14 @@ for (const inPath of filteredFiles) {
   await fs.mkdir(outDisplayDir, { recursive: true });
 
   let fileProcessed = false;
-  const inStat = await fs.stat(inPath);
 
+  // Only generate variants that are missing. (mtime comparison is unreliable
+  // in CI/Vercel checkouts and would regenerate everything; to force a full
+  // rebuild locally, run `npm run images:clean` first.)
   const needsProcessing = async (outPath) => {
     try {
-      const outStat = await fs.stat(outPath);
-      return inStat.mtimeMs > outStat.mtimeMs;
+      await fs.stat(outPath);
+      return false;
     } catch (e) {
       if (e.code === 'ENOENT') return true;
       throw e;
