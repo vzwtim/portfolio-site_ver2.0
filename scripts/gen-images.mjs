@@ -1,114 +1,104 @@
 // scripts/gen-images.mjs (ESM)
-import fg from 'fast-glob';
+// Generates missing optimized WebP variants under public/optimized from
+// public/images. Runs as part of `npm run build` so adding an image without
+// running `npm run images:build` locally can no longer ship 404s through
+// the custom image loader (src/lib/imageLoader.js).
+//
+// Only missing variants are generated (mtime comparison is unreliable in
+// CI/Vercel checkouts). To force a full rebuild locally, run
+// `npm run images:clean` first.
+//
+// No extra dependencies: directory walking uses node:fs, and sharp is the
+// copy Next.js itself bundles. If sharp is unavailable the build continues
+// with a warning instead of failing the deploy.
 import path from 'node:path';
 import fs from 'node:fs/promises';
-import sharp from 'sharp';
 
-const INPUT_DIR = 'public/images';     // 元画像
-const OUT_DIR   = 'public/optimized';  // 出力先
-const THUMB_WIDTHS   = [320, 480];     // サムネ用
-const DISPLAY_WIDTHS = [1200, 1600, 2400]; // 表示用（モーダル等）
-const CROP_SQUARE_THUMBS = false;      // サムネを正方形トリミングしたいなら true
+const INPUT_DIR = 'public/images';
+const OUT_DIR = 'public/optimized';
+const THUMB_WIDTHS = [320, 480];
+const DISPLAY_WIDTHS = [1200, 1600, 2400];
 
-await fs.mkdir(OUT_DIR, { recursive: true });
-
-const files = await fg(`${INPUT_DIR}/**/*.{jpg,jpeg,png,webp}`, { caseSensitiveMatch: false });
-
-// Add a definitive filter to ensure only allowed extensions are processed
-const allowedExtensions = ['.jpg', '.jpeg', '.png', '.webp'];
-const filteredFiles = files.filter(file => {
-  const ext = path.extname(file).toLowerCase();
-  return allowedExtensions.includes(ext);
-});
-
-if (filteredFiles.length === 0) {
-  console.log('No processable input images found in', INPUT_DIR);
+let sharp;
+try {
+  sharp = (await import('sharp')).default;
+} catch {
+  console.warn('[gen-images] sharp not available; skipping variant generation');
   process.exit(0);
 }
+
+async function walk(dir) {
+  const entries = await fs.readdir(dir, { withFileTypes: true });
+  const files = [];
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) files.push(...(await walk(full)));
+    else if (/\.(jpe?g|png|webp)$/i.test(entry.name)) files.push(full);
+  }
+  return files;
+}
+
+const exists = async (p) => {
+  try {
+    await fs.stat(p);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+await fs.mkdir(OUT_DIR, { recursive: true });
 
 const blurMapPath = path.join(OUT_DIR, 'blur-map.json');
 const blurMap = {};
 try {
-  const existingBlurMap = await fs.readFile(blurMapPath, 'utf-8');
-  Object.assign(blurMap, JSON.parse(existingBlurMap));
+  Object.assign(blurMap, JSON.parse(await fs.readFile(blurMapPath, 'utf-8')));
 } catch (e) {
   if (e.code !== 'ENOENT') throw e;
 }
 
-let processedCount = 0;
+const files = await walk(INPUT_DIR);
+let generated = 0;
 
-for (const inPath of filteredFiles) {
+for (const inPath of files) {
   const rel = path.relative(INPUT_DIR, inPath);
   const relDir = path.dirname(rel);
   const baseName = path.basename(rel).replace(/\.(jpg|jpeg|png|webp)$/i, '');
-
-  const outThumbDir   = path.join(OUT_DIR, 'thumbs', relDir);
-  const outDisplayDir = path.join(OUT_DIR, 'display', relDir);
-  await fs.mkdir(outThumbDir, { recursive: true });
-  await fs.mkdir(outDisplayDir, { recursive: true });
-
   let fileProcessed = false;
 
-  // Only generate variants that are missing. (mtime comparison is unreliable
-  // in CI/Vercel checkouts and would regenerate everything; to force a full
-  // rebuild locally, run `npm run images:clean` first.)
-  const needsProcessing = async (outPath) => {
-    try {
-      await fs.stat(outPath);
-      return false;
-    } catch (e) {
-      if (e.code === 'ENOENT') return true;
-      throw e;
-    }
-  };
-
-  // --- thumbs ---
-  for (const w of THUMB_WIDTHS) {
-    const resizeOpts = {
+  const jobs = [
+    ...THUMB_WIDTHS.map((w) => ({
+      out: path.join(OUT_DIR, 'thumbs', relDir, `${baseName}-${w}.webp`),
       width: w,
-      height: CROP_SQUARE_THUMBS ? w : undefined,
-      fit: CROP_SQUARE_THUMBS ? 'cover' : 'inside',
-      withoutEnlargement: true,
-    };
-    const avifPath = path.join(outThumbDir, `${baseName}-${w}.avif`);
-    if (await needsProcessing(avifPath)) {
-      await sharp(inPath).resize(resizeOpts).avif({ quality: 50, effort: 4, chromaSubsampling: '4:4:4' }).toFile(avifPath);
-      fileProcessed = true;
-    }
-    const webpPath = path.join(outThumbDir, `${baseName}-${w}.webp`);
-    if (await needsProcessing(webpPath)) {
-      await sharp(inPath).resize(resizeOpts).webp({ quality: 70 }).toFile(webpPath);
-      fileProcessed = true;
-    }
+      quality: 70,
+    })),
+    ...DISPLAY_WIDTHS.map((w) => ({
+      out: path.join(OUT_DIR, 'display', relDir, `${baseName}-${w}.webp`),
+      width: w,
+      quality: 75,
+    })),
+  ];
+
+  for (const job of jobs) {
+    if (await exists(job.out)) continue;
+    await fs.mkdir(path.dirname(job.out), { recursive: true });
+    await sharp(inPath)
+      .resize({ width: job.width, fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: job.quality })
+      .toFile(job.out);
+    generated += 1;
+    fileProcessed = true;
   }
 
-  // --- display ---
-  for (const w of DISPLAY_WIDTHS) {
-    const resizeOpts = { width: w, fit: 'inside', withoutEnlargement: true };
-    const avifPath = path.join(outDisplayDir, `${baseName}-${w}.avif`);
-    if (await needsProcessing(avifPath)) {
-      await sharp(inPath).resize(resizeOpts).avif({ quality: 55, effort: 5 }).toFile(avifPath);
-      fileProcessed = true;
-    }
-    const webpPath = path.join(outDisplayDir, `${baseName}-${w}.webp`);
-    if (await needsProcessing(webpPath)) {
-      await sharp(inPath).resize(resizeOpts).webp({ quality: 75 }).toFile(webpPath);
-      fileProcessed = true;
-    }
-  }
-
-  // --- blur placeholder ---
   const blurKey = `/images/${rel.replace(/\\/g, '/')}`;
   if (!blurMap[blurKey] || fileProcessed) {
-    const blurBuf = await sharp(inPath).resize({ width: 24, fit: 'inside' }).webp({ quality: 50 }).toBuffer();
+    const blurBuf = await sharp(inPath)
+      .resize({ width: 24, fit: 'inside' })
+      .webp({ quality: 50 })
+      .toBuffer();
     blurMap[blurKey] = `data:image/webp;base64,${blurBuf.toString('base64')}`;
-  }
-
-  if (fileProcessed) {
-    console.log('→', rel);
-    processedCount++;
   }
 }
 
 await fs.writeFile(blurMapPath, JSON.stringify(blurMap, null, 2));
-console.log('done:', processedCount, 'new files processed.', filteredFiles.length, 'total files checked.');
+console.log(`[gen-images] generated ${generated} missing variants (${files.length} source images checked)`);
