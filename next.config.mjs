@@ -8,6 +8,8 @@ const nextConfig = {
     ];
   },
   images: {
+    // Vercel無料枠のImage Optimization上限到達で未キャッシュ変換が402になるため、元画像をそのまま配信する
+    unoptimized: true,
     qualities: [70, 75, 80, 90],
     formats: ['image/avif', 'image/webp'],
     remotePatterns: [
